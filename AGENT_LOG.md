@@ -35,3 +35,9 @@ Copy this outline for each entry:
 - **Asked:** `Q4 is "How did the median sale price change from 2024 to 2025 in each campus area?". For each campus area, what was the percent change in median sale price from 2024 to 2025? Which campus area had the largest increase, and which campus areas had a decrease? provide the answer to these questions below Q4 and make sure to bold the campus area, percentages, and sale prices. title the bar graph "Change in median sale price from 2024 to 2025, by campus area". Highlight the largest increase as green, decrease as red, and other increases as gray.`
 - **Agent produced:** Added a per-campus answer with bold median prices and percent changes, plus a diverging bar chart with the largest increase in green, decreases in red, and other increases in gray.
 - **Checked or changed:** Calculated medians from sale-date years 2024 and 2025, grouped by university, using the inclusive $10,000-$5,000,000 price rule. Verified all 11 campus areas have qualifying sales in both years; the University of Illinois Urbana-Champaign had the largest increase (7.55%), and the University of North Carolina at Chapel Hill (-4.63%) and University of California, Davis (-1.67%) decreased. Confirmed in a browser that all 11 answers render with bold campus names, prices and percentages; the chart applies the green, red and gray colors correctly, and the console has no errors.
+
+## 2026-12-08: Documenting graded-question rules
+
+- **Asked:** "Use these rules for all graded questions unless a question says otherwise."
+- **Agent produced:** Added the analysis defaults and exceptions to `AGENTS.md` and the visible analysis methodology on the site. Kept the separate overview table's $100,000 cutoff unchanged.
+- **Checked or changed:** Confirmed the documented rules distinguish Q2 and Q3's all-row calculations, define city and campus-area groups, specify date handling, preserve repeated-address sales, and require reporting ties.
