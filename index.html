@@ -1002,13 +1002,16 @@
           const q5Top = q5CompactLayout ? 44 : 52;
           const q5RowHeight = q5CompactLayout ? 54 : 34;
           const q5ChartHeight = q5Top + q5Prices.length * q5RowHeight + 44;
-          const q5LongestPercentile = Math.max(...q5Prices.map(({ ninetiethPercentile }) => ninetiethPercentile));
-          const q5TickStep = Math.max(30, Math.ceil(q5LongestPercentile / 180) * 30);
-          const q5MaxDays = Math.max(180, Math.ceil(q5LongestPercentile / q5TickStep) * q5TickStep);
+          const q5TickStep = 30;
+          const q5MaxDays = 150;
           const q5X = (days) => q5PlotLeft + (Math.min(days, q5MaxDays) / q5MaxDays) * (q5PlotRight - q5PlotLeft);
           q5Chart.setAttribute("viewBox", `0 0 ${q5ChartWidth} ${q5ChartHeight}`);
           q5Chart.setAttribute("height", q5ChartHeight);
-          addQ5SvgElement("text", { x: 8, y: 18 }).textContent = "Campus area";
+          addQ5SvgElement("text", {
+            x: q5CompactLayout ? q5PlotLeft : q5PlotLeft - 12,
+            y: 18,
+            "text-anchor": q5CompactLayout ? "start" : "end"
+          }).textContent = "Campus area";
           addQ5SvgElement("text", {
             x: q5MedianColumnX,
             y: 18,
