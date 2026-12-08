@@ -158,28 +158,20 @@
     .q5-figure { margin: 1rem 0 0; }
     .q5-figure figcaption { margin-bottom: 0.5rem; color: #486581; font-weight: 600; }
     .q5-note { margin: 0.35rem 0 0; color: #627d98; font-size: 0.9rem; }
-    .q5-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin: 0.75rem 0; padding: 0; list-style: none; color: #486581; font-size: 0.875rem; }
-    .q5-legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
-    .q5-legend-swatch { width: 0.8rem; height: 0.8rem; border-radius: 0.15rem; background: #94a3b8; }
-    .q5-legend-swatch.slowest { background: #d97706; }
-    .q5-legend-swatch.fastest { background: #2563eb; }
-    .q5-chart-scroll { overflow-x: auto; }
-    .q5-chart { display: block; width: 100%; min-width: 62rem; height: auto; font-family: Arial, sans-serif; }
+    .q5-legend { margin: 0.75rem 0; color: #486581; font-size: 0.875rem; }
+    .q5-chart { display: block; width: 100%; height: auto; font-family: Arial, sans-serif; }
     .q5-chart text { fill: #486581; font-size: 12px; }
     .q5-chart .q5-gridline { stroke: #e6edf3; stroke-width: 1; }
     .q5-chart .q5-campus { fill: #243b53; }
     .q5-chart .q5-box { fill: #94a3b8; fill-opacity: 0.3; stroke: #64748b; stroke-width: 1.5; }
     .q5-chart .q5-whisker { stroke: #64748b; stroke-width: 1.5; }
-    .q5-chart .q5-median { stroke: #334155; stroke-width: 2; }
-    .q5-chart .q5-outlier { fill: #64748b; fill-opacity: 0.7; }
+    .q5-chart .q5-median { stroke: #334155; stroke-width: 3; }
     .q5-chart .q5-box.slowest { fill: #d97706; stroke: #b45309; }
     .q5-chart .q5-whisker.slowest,
     .q5-chart .q5-median.slowest { stroke: #b45309; }
-    .q5-chart .q5-outlier.slowest { fill: #b45309; }
     .q5-chart .q5-box.fastest { fill: #2563eb; stroke: #1d4ed8; }
     .q5-chart .q5-whisker.fastest,
     .q5-chart .q5-median.fastest { stroke: #1d4ed8; }
-    .q5-chart .q5-outlier.fastest { fill: #1d4ed8; }
     .q5-chart .q5-highlight { font-weight: 700; }
     .q5-chart .q5-highlight.slowest { fill: #9a4f00; }
     .q5-chart .q5-highlight.fastest { fill: #1d4ed8; }
@@ -359,15 +351,8 @@
         <p class="q5-note">Days on market is the number of days from list date to contract date. Medians use sales priced from $10,000 to $5,000,000, inclusive, with both dates recorded.</p>
         <figure id="q5-figure" class="q5-figure" hidden>
           <figcaption>Days on market by campus area</figcaption>
-          <ul class="q5-legend" aria-label="Box plot legend">
-            <li><span class="q5-legend-swatch slowest" aria-hidden="true"></span>Slowest (highest median)</li>
-            <li><span class="q5-legend-swatch fastest" aria-hidden="true"></span>Fastest (lowest median)</li>
-            <li><span class="q5-legend-swatch" aria-hidden="true"></span>Other campus areas</li>
-          </ul>
-          <p class="q5-note">Boxes show the middle 50% of sales; whiskers extend to 1.5× the interquartile range. Dots are outliers. The horizontal axis ends at 180 days; outliers beyond it are grouped at the edge and counted.</p>
-          <div class="q5-chart-scroll" role="region" aria-label="Days on market box plot by campus area" tabindex="0">
-            <svg id="q5-chart" class="q5-chart" role="img"></svg>
-          </div>
+          <p class="q5-legend">Thick line: Median. Box: the middle half of sales. Thin line: 10th to 90th percentile.</p>
+          <svg id="q5-chart" class="q5-chart" role="img"></svg>
         </figure>
       </section>
       <section id="q6" class="question-anchor" aria-labelledby="q6-title">
@@ -948,12 +933,13 @@
         const q5Prices = [...q5ByCampus.entries()]
           .map(([campus, days]) => ({
             campus,
-            days,
             medianDays: median(days),
             firstQuartile: quantile(days, 0.25),
-            thirdQuartile: quantile(days, 0.75)
+            thirdQuartile: quantile(days, 0.75),
+            tenthPercentile: quantile(days, 0.1),
+            ninetiethPercentile: quantile(days, 0.9)
           }))
-          .sort((a, b) => a.medianDays - b.medianDays || a.campus.localeCompare(b.campus));
+          .sort((a, b) => b.medianDays - a.medianDays || a.campus.localeCompare(b.campus));
         const fastestDays = Math.min(...q5Prices.map(({ medianDays }) => medianDays));
         const slowestDays = Math.max(...q5Prices.map(({ medianDays }) => medianDays));
         const q5Answer = document.querySelector("#q5-answer");
@@ -995,123 +981,160 @@
         });
 
         const q5SvgNamespace = "http://www.w3.org/2000/svg";
-        const addQ5SvgElement = (name, attributes, parent = q5Chart) => {
-          const element = document.createElementNS(q5SvgNamespace, name);
-          Object.entries(attributes).forEach(([attribute, value]) => element.setAttribute(attribute, value));
-          parent.append(element);
-          return element;
-        };
-        const q5Title = addQ5SvgElement("title", { id: "q5-chart-title" });
-        q5Title.textContent = "Days on market by campus area";
-        const q5Description = addQ5SvgElement("desc", { id: "q5-chart-description" });
-        q5Description.textContent = "Horizontal box plots compare the days between listing and contract for qualifying sales with both dates. Campus areas are ordered by median days on market. Orange marks the slowest median, blue marks the fastest median, and gray marks the other areas. Boxes show the first to third quartiles, whiskers extend to the farthest values within 1.5 times the interquartile range, and dots show outliers. Values above 180 days are grouped at the chart edge.";
-        q5Chart.setAttribute("aria-labelledby", "q5-chart-title q5-chart-description");
-        const q5ChartWidth = 1040;
-        const q5PlotLeft = 360;
-        const q5PlotRight = 870;
-        const q5Top = 52;
-        const q5RowHeight = 34;
-        const q5ChartHeight = q5Top + q5Prices.length * q5RowHeight + 44;
-        const q5MaxDays = 180;
-        const q5X = (days) => q5PlotLeft + (Math.min(days, q5MaxDays) / q5MaxDays) * (q5PlotRight - q5PlotLeft);
-        q5Chart.setAttribute("viewBox", `0 0 ${q5ChartWidth} ${q5ChartHeight}`);
-        q5Chart.setAttribute("height", q5ChartHeight);
-        q5Chart.append(q5Title, q5Description);
-        addQ5SvgElement("text", { x: 8, y: 18 }).textContent = "Campus area";
-        addQ5SvgElement("text", {
-          x: (q5PlotLeft + q5PlotRight) / 2,
-          y: q5ChartHeight - 4,
-          "text-anchor": "middle"
-        }).textContent = "Days on market";
-        for (let tick = 0; tick <= q5MaxDays; tick += 30) {
-          const x = q5X(tick);
-          addQ5SvgElement("line", {
-            x1: x,
-            y1: q5Top - 8,
-            x2: x,
-            y2: q5ChartHeight - 30,
-            class: "q5-gridline"
-          });
+        const renderQ5Chart = () => {
+          q5Chart.replaceChildren();
+          const addQ5SvgElement = (name, attributes, parent = q5Chart) => {
+            const element = document.createElementNS(q5SvgNamespace, name);
+            Object.entries(attributes).forEach(([attribute, value]) => element.setAttribute(attribute, value));
+            parent.append(element);
+            return element;
+          };
+          const q5Title = addQ5SvgElement("title", { id: "q5-chart-title" });
+          q5Title.textContent = "Days on market by campus area";
+          const q5Description = addQ5SvgElement("desc", { id: "q5-chart-description" });
+          q5Description.textContent = "Horizontal box plots compare the days between listing and contract for qualifying sales with both dates. Campus areas are ordered from the slowest to the fastest median days on market. Boxes show the 25th to 75th percentiles, thin lines show the 10th to 90th percentiles, thick lines show medians, and a separate column lists each median.";
+          q5Chart.setAttribute("aria-labelledby", "q5-chart-title q5-chart-description");
+          const q5ChartWidth = q5Figure.parentElement.clientWidth;
+          const q5CompactLayout = q5ChartWidth < 700;
+          const q5PlotLeft = q5CompactLayout ? 10 : 310;
+          const q5PlotRight = q5CompactLayout ? q5ChartWidth - 76 : q5ChartWidth - 142;
+          const q5MedianColumnX = q5CompactLayout ? q5ChartWidth - 24 : q5ChartWidth - 72;
+          const q5Top = q5CompactLayout ? 44 : 52;
+          const q5RowHeight = q5CompactLayout ? 54 : 34;
+          const q5ChartHeight = q5Top + q5Prices.length * q5RowHeight + 44;
+          const q5LongestPercentile = Math.max(...q5Prices.map(({ ninetiethPercentile }) => ninetiethPercentile));
+          const q5TickStep = Math.max(30, Math.ceil(q5LongestPercentile / 180) * 30);
+          const q5MaxDays = Math.max(180, Math.ceil(q5LongestPercentile / q5TickStep) * q5TickStep);
+          const q5X = (days) => q5PlotLeft + (Math.min(days, q5MaxDays) / q5MaxDays) * (q5PlotRight - q5PlotLeft);
+          q5Chart.setAttribute("viewBox", `0 0 ${q5ChartWidth} ${q5ChartHeight}`);
+          q5Chart.setAttribute("height", q5ChartHeight);
+          addQ5SvgElement("text", { x: 8, y: 18 }).textContent = "Campus area";
           addQ5SvgElement("text", {
-            x,
-            y: q5ChartHeight - 14,
+            x: q5MedianColumnX,
+            y: 18,
             "text-anchor": "middle"
-          }).textContent = tick === q5MaxDays ? `${tick}+` : tick;
-        }
-        q5Prices.forEach((campusStats, index) => {
-          const { campus, days, medianDays, firstQuartile, thirdQuartile } = campusStats;
-          const isSlowest = medianDays === slowestDays;
-          const isFastest = medianDays === fastestDays;
-          const highlightClass = isSlowest ? "slowest" : isFastest ? "fastest" : "";
-          const classSuffix = highlightClass ? ` ${highlightClass}` : "";
-          const y = q5Top + index * q5RowHeight + q5RowHeight / 2;
-          const lowerFence = firstQuartile - 1.5 * (thirdQuartile - firstQuartile);
-          const upperFence = thirdQuartile + 1.5 * (thirdQuartile - firstQuartile);
-          const inlierDays = days.filter((value) => value >= lowerFence && value <= upperFence);
-          const lowerWhisker = Math.min(...inlierDays);
-          const upperWhisker = Math.max(...inlierDays);
-          const outliers = days.filter((value) => value < lowerFence || value > upperFence);
-          const beyondAxisCount = outliers.filter((value) => value > q5MaxDays).length;
-          const campusLabel = addQ5SvgElement("text", {
-            x: q5PlotLeft - 12,
-            y: y + 4,
-            "text-anchor": "end",
-            class: `q5-campus${highlightClass ? ` q5-highlight ${highlightClass}` : ""}`
-          });
-          campusLabel.textContent = campus;
-
-          const whisker = addQ5SvgElement("line", {
-            x1: q5X(lowerWhisker),
-            y1: y,
-            x2: q5X(upperWhisker),
-            y2: y,
-            class: `q5-whisker${classSuffix}`
-          });
-          [lowerWhisker, upperWhisker].forEach((whiskerEnd) => {
+          }).textContent = "Median";
+          addQ5SvgElement("text", {
+            x: (q5PlotLeft + q5PlotRight) / 2,
+            y: q5ChartHeight - 4,
+            "text-anchor": "middle"
+          }).textContent = "Days on market";
+          for (let tick = 0; tick <= q5MaxDays; tick += q5TickStep) {
+            const x = q5X(tick);
             addQ5SvgElement("line", {
-              x1: q5X(whiskerEnd),
-              y1: y - 4,
-              x2: q5X(whiskerEnd),
-              y2: y + 4,
+              x1: x,
+              y1: q5Top - 8,
+              x2: x,
+              y2: q5ChartHeight - 30,
+              class: "q5-gridline"
+            });
+            addQ5SvgElement("text", {
+              x,
+              y: q5ChartHeight - 14,
+              "text-anchor": "middle"
+            }).textContent = tick;
+          }
+          q5Prices.forEach((campusStats, index) => {
+            const {
+              campus,
+              medianDays,
+              firstQuartile,
+              thirdQuartile,
+              tenthPercentile,
+              ninetiethPercentile
+            } = campusStats;
+            const isSlowest = medianDays === slowestDays;
+            const isFastest = medianDays === fastestDays;
+            const highlightClass = isSlowest ? "slowest" : isFastest ? "fastest" : "";
+            const classSuffix = highlightClass ? ` ${highlightClass}` : "";
+            const rowTop = q5Top + index * q5RowHeight;
+            const y = rowTop + (q5CompactLayout ? 42 : q5RowHeight / 2);
+            const campusLabel = addQ5SvgElement("text", {
+              x: q5CompactLayout ? q5PlotLeft : q5PlotLeft - 12,
+              y: q5CompactLayout ? rowTop + 12 : y + 4,
+              "text-anchor": q5CompactLayout ? "start" : "end",
+              class: `q5-campus${highlightClass ? ` q5-highlight ${highlightClass}` : ""}`
+            });
+            if (q5CompactLayout) {
+              const maxCampusLabelWidth = q5MedianColumnX - q5PlotLeft - 42;
+              const words = campus.split(/\s+/);
+              const lines = [];
+              let line = "";
+              words.forEach((word) => {
+                const candidate = line ? `${line} ${word}` : word;
+                campusLabel.textContent = candidate;
+                if (line && campusLabel.getComputedTextLength() > maxCampusLabelWidth) {
+                  lines.push(line);
+                  line = word;
+                } else {
+                  line = candidate;
+                }
+              });
+              if (line) lines.push(line);
+              if (lines.length > 1) {
+                campusLabel.replaceChildren();
+                lines.forEach((text, lineIndex) => {
+                  const lineElement = addQ5SvgElement("tspan", {
+                    x: q5PlotLeft,
+                    dy: lineIndex ? 12 : 0
+                  }, campusLabel);
+                  lineElement.textContent = text;
+                });
+              } else {
+                campusLabel.textContent = campus;
+              }
+            } else {
+              campusLabel.textContent = campus;
+            }
+
+            const whisker = addQ5SvgElement("line", {
+              x1: q5X(tenthPercentile),
+              y1: y,
+              x2: q5X(ninetiethPercentile),
+              y2: y,
               class: `q5-whisker${classSuffix}`
             });
-          });
-          const box = addQ5SvgElement("rect", {
-            x: q5X(firstQuartile),
-            y: y - 7,
-            width: Math.max(1, q5X(thirdQuartile) - q5X(firstQuartile)),
-            height: 14,
-            class: `q5-box${classSuffix}`
-          });
-          const medianLine = addQ5SvgElement("line", {
-            x1: q5X(medianDays),
-            y1: y - 8,
-            x2: q5X(medianDays),
-            y2: y + 8,
-            class: `q5-median${classSuffix}`
-          });
-          const details = `${campus}: ${formatDays(medianDays)} median; Q1 ${formatDays(firstQuartile)}, Q3 ${formatDays(thirdQuartile)}; whiskers ${formatDays(lowerWhisker)} to ${formatDays(upperWhisker)}; ${outliers.length} outliers${beyondAxisCount ? `, ${beyondAxisCount} beyond 180 days` : ""}`;
-          [whisker, box, medianLine].forEach((element) => {
-            addQ5SvgElement("title", {}, element).textContent = details;
-          });
-          outliers.forEach((value, outlierIndex) => {
-            const point = addQ5SvgElement("circle", {
-              cx: q5X(value),
-              cy: y + ((outlierIndex % 5) - 2) * 2.2,
-              r: 1.7,
-              class: `q5-outlier${classSuffix}`
+            [tenthPercentile, ninetiethPercentile].forEach((whiskerEnd) => {
+              addQ5SvgElement("line", {
+                x1: q5X(whiskerEnd),
+                y1: y - 4,
+                x2: q5X(whiskerEnd),
+                y2: y + 4,
+                class: `q5-whisker${classSuffix}`
+              });
             });
-            addQ5SvgElement("title", {}, point).textContent =
-              `${campus}: outlier, ${formatDays(value)} on market`;
-          });
-          if (beyondAxisCount) {
+            const box = addQ5SvgElement("rect", {
+              x: q5X(firstQuartile),
+              y: y - 7,
+              width: Math.max(1, q5X(thirdQuartile) - q5X(firstQuartile)),
+              height: 14,
+              class: `q5-box${classSuffix}`
+            });
+            const medianLine = addQ5SvgElement("line", {
+              x1: q5X(medianDays),
+              y1: y - 8,
+              x2: q5X(medianDays),
+              y2: y + 8,
+              class: `q5-median${classSuffix}`
+            });
+            const details = `${campus}: ${formatDays(medianDays)} median; middle half ${formatDays(firstQuartile)} to ${formatDays(thirdQuartile)}; 10th to 90th percentile ${formatDays(tenthPercentile)} to ${formatDays(ninetiethPercentile)}`;
+            [whisker, box, medianLine].forEach((element) => {
+              addQ5SvgElement("title", {}, element).textContent = details;
+            });
             addQ5SvgElement("text", {
-              x: q5PlotRight + 10,
-              y: y + 4,
-              class: "q5-campus"
-            }).textContent = `${beyondAxisCount} >180d`;
-          }
-        });
+              x: q5MedianColumnX,
+              y: q5CompactLayout ? rowTop + 12 : y + 4,
+              "text-anchor": "middle",
+              class: `q5-campus${highlightClass ? ` q5-highlight ${highlightClass}` : ""}`
+            }).textContent = formatDays(medianDays);
+          });
+        };
+        renderQ5Chart();
+        let q5ResizeFrame;
+        window.addEventListener("resize", () => {
+          window.cancelAnimationFrame(q5ResizeFrame);
+          q5ResizeFrame = window.requestAnimationFrame(renderQ5Chart);
+        }, { passive: true });
 
         const highestMedian = highest.medianPrice;
         q1Prices.forEach(({ city, medianPrice: cityMedian }) => {
