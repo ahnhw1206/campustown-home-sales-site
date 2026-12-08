@@ -76,6 +76,7 @@
     }
     .q1-answer { margin: 0.75rem 0 0; color: #243b53; }
     .q1-note { margin: 0.35rem 0 0; color: #627d98; font-size: 0.9rem; }
+    .q2-cause { margin: 0.35rem 0 0 !important; color: #627d98 !important; }
     .q1-figure { margin: 1rem 0 0; }
     .q1-figure figcaption { margin-bottom: 0.75rem; color: #486581; font-weight: 600; }
     .bar-chart { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
@@ -188,7 +189,12 @@
         </figure>
       </section>
       <section id="q2" class="question-anchor" aria-labelledby="q2-title">
-        <h4 id="q2-title">Q2</h4>
+        <h4 id="q2-title" class="question-heading">
+          <span>Q2</span>
+          <span>Which city's mean sale price is furthest above its median, as a percent of the median?</span>
+        </h4>
+        <p id="q2-answer" class="q1-answer" aria-live="polite" hidden></p>
+        <p id="q2-cause" class="q2-cause" hidden></p>
       </section>
       <section id="q3" class="question-anchor" aria-labelledby="q3-title">
         <h4 id="q3-title">Q3</h4>
@@ -291,10 +297,15 @@
         const sales = parseCsv(await response.text());
         const byCity = new Map();
         const q1ByCity = new Map();
+        const q2ByCity = new Map();
 
         sales.forEach((sale) => {
           const price = Number(sale.sale_price);
           const key = `${sale.city}, ${sale.state}`;
+          if (Number.isFinite(price)) {
+            if (!q2ByCity.has(key)) q2ByCity.set(key, []);
+            q2ByCity.get(key).push(price);
+          }
           if (Number.isFinite(price) && price >= 100000) {
             if (!byCity.has(key)) byCity.set(key, []);
             byCity.get(key).push(price);
@@ -347,6 +358,55 @@
           medianPrice,
           document.createTextNode(`, based on ${highest.salesIncluded.toLocaleString("en-US")} qualifying sales.`)
         );
+
+        const q2Prices = [...q2ByCity.entries()]
+          .map(([city, prices]) => {
+            const medianPrice = median(prices);
+            const meanPrice = prices.reduce((total, price) => total + price, 0) / prices.length;
+            return {
+              city,
+              prices,
+              medianPrice,
+              meanPrice,
+              aboveMedianPercent: ((meanPrice - medianPrice) / medianPrice) * 100
+            };
+          })
+          .sort((a, b) => b.aboveMedianPercent - a.aboveMedianPercent || a.city.localeCompare(b.city));
+        const highestMeanGap = q2Prices[0];
+        const q2Answer = document.querySelector("#q2-answer");
+        const q2Cause = document.querySelector("#q2-cause");
+        const q2City = document.createElement("strong");
+        const q2Mean = document.createElement("strong");
+        const q2Median = document.createElement("strong");
+        const q2Percent = document.createElement("strong");
+        q2City.textContent = highestMeanGap.city;
+        q2Mean.textContent = formatCurrency(highestMeanGap.meanPrice);
+        q2Median.textContent = formatCurrency(highestMeanGap.medianPrice);
+        q2Percent.textContent = `${new Intl.NumberFormat("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }).format(highestMeanGap.aboveMedianPercent)}%`;
+        q2Answer.append(
+          q2City,
+          document.createTextNode("'s mean sale price is "),
+          q2Mean,
+          document.createTextNode(" and its median sale price is "),
+          q2Median,
+          document.createTextNode("; the mean is "),
+          q2Percent,
+          document.createTextNode(" above the median, using all rows with no price rule.")
+        );
+        const causeLabel = document.createElement("strong");
+        causeLabel.textContent = "What causes it: ";
+        const highestSale = Math.max(...highestMeanGap.prices);
+        q2Cause.append(
+          causeLabel,
+          document.createTextNode(
+            `${highestMeanGap.city} has a recorded sale of ${formatCurrency(highestSale)}, far above the rest of its prices. `
+            + "That extreme value pulls the mean upward, while the median is much less affected because it reflects the middle sale."
+          )
+        );
+
         const highestMedian = highest.medianPrice;
         q1Prices.forEach(({ city, medianPrice: cityMedian }) => {
           const item = document.createElement("li");
@@ -383,6 +443,8 @@
         table.hidden = false;
         q1Answer.hidden = false;
         q1Figure.hidden = false;
+        q2Answer.hidden = false;
+        q2Cause.hidden = false;
       } catch (error) {
         status.textContent = "The sales data could not be loaded.";
         console.error(error);
