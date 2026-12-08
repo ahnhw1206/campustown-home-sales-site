@@ -103,13 +103,16 @@
     .q3-figure figcaption { margin-bottom: 0.5rem; color: #486581; font-weight: 600; }
     .q3-legend { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 0.5rem; color: #486581; font-size: 0.875rem; }
     .q3-legend-item { display: inline-flex; align-items: center; gap: 0.4rem; }
-    .q3-legend-line { width: 1.25rem; border-top: 2px solid #94a3b8; }
+    .q3-legend-line { width: 1.25rem; border-top: 3px solid #94a3b8; }
+    .q3-legend-line.stationary { border-top: 2px dotted #94a3b8; }
     .q3-legend-line.highest { border-color: #d97706; }
     .q3-chart-scroll { overflow-x: auto; }
     .q3-chart { display: block; width: 100%; min-width: 48rem; height: auto; font-family: Arial, sans-serif; }
     .q3-chart text { fill: #486581; font-size: 12px; }
     .q3-chart .q3-gridline { stroke: #e6edf3; stroke-width: 1; }
     .q3-chart .q3-line { stroke: #94a3b8; stroke-width: 2; }
+    .q3-chart .q3-line.q3-moved { stroke-width: 3; }
+    .q3-chart .q3-line.q3-stationary { stroke-dasharray: 1 4; stroke-linecap: round; }
     .q3-chart .q3-point { fill: #334155; stroke: #334155; }
     .q3-chart .q3-city { fill: #243b53; }
     .q3-chart .q3-rank { fill: #486581; }
@@ -254,7 +257,8 @@
         <figure id="q3-figure" class="q3-figure" hidden>
           <figcaption>Mean sale-price ranks, all rows vs. sales from $10,000 to $5,000,000 inclusive</figcaption>
           <div class="q3-legend" aria-label="Chart legend">
-            <span class="q3-legend-item"><span class="q3-legend-line" aria-hidden="true"></span>Rank movement</span>
+            <span class="q3-legend-item"><span class="q3-legend-line" aria-hidden="true"></span>Rank changed</span>
+            <span class="q3-legend-item"><span class="q3-legend-line stationary" aria-hidden="true"></span>No rank change</span>
             <span class="q3-legend-item"><span class="q3-legend-line highest" aria-hidden="true"></span>Largest rank change</span>
           </div>
           <div class="q3-chart-scroll" role="region" aria-label="City mean sale-price rank slope chart" tabindex="0">
@@ -646,7 +650,7 @@
         const q3Title = addQ3SvgElement("title", { id: "q3-chart-title" });
         q3Title.textContent = "City ranks by mean sale price, all rows compared with the price rule";
         const q3Description = addQ3SvgElement("desc", { id: "q3-chart-description" });
-        q3Description.textContent = "Each city's line connects its mean sale-price rank using all rows on the left with its rank using sales from $10,000 to $5,000,000 inclusive on the right. Rank 1 is the highest mean. The city with the largest rank change is highlighted in orange.";
+        q3Description.textContent = "Each city's line connects its mean sale-price rank using all rows on the left with its rank using sales from $10,000 to $5,000,000 inclusive on the right. Rank 1 is the highest mean. Lines are dotted when the rank is unchanged and bold when it changes. The city with the largest rank change is highlighted in orange.";
         q3Chart.setAttribute("aria-labelledby", "q3-chart-title q3-chart-description");
         const q3ChartWidth = 800;
         const q3Top = 72;
@@ -659,7 +663,9 @@
         addQ3SvgElement("text", { x: allRowsX, y: 24, "text-anchor": "middle" }).textContent = "All rows";
         addQ3SvgElement("text", { x: priceRuleX, y: 24, "text-anchor": "middle" }).textContent = "Price rule";
         q3Cities.forEach((cityStats) => {
-          const isLargestChange = cityStats.positionsChanged === largestRankChange.positionsChanged;
+          const hasRankChanged = cityStats.positionsChanged > 0;
+          const isLargestChange = hasRankChanged &&
+            cityStats.positionsChanged === largestRankChange.positionsChanged;
           const className = isLargestChange ? "q3-highest" : "";
           const firstY = rankY(cityStats.allRowsRank);
           const secondY = rankY(cityStats.priceRuleRank);
@@ -668,7 +674,7 @@
             y1: firstY,
             x2: priceRuleX,
             y2: secondY,
-            class: `q3-line ${className}`
+            class: `q3-line ${hasRankChanged ? "q3-moved" : "q3-stationary"} ${className}`
           });
           addQ3SvgElement("text", {
             x: 10,
