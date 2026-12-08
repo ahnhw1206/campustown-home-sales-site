@@ -121,6 +121,34 @@
     .q3-chart text.q3-highest { stroke: none; }
     .q3-chart line.q3-highest { stroke-width: 3; }
     .q3-chart circle.q3-highest { fill: #d97706; }
+    .q4-figure { margin: 1rem 0 0; }
+    .q4-figure figcaption { margin-bottom: 0.5rem; color: #486581; font-weight: 600; }
+    .q4-note { margin: 0.35rem 0 0; color: #627d98; font-size: 0.9rem; }
+    .q4-answer-list { display: grid; gap: 0.4rem; margin: 0.75rem 0 0; padding-left: 1.25rem; }
+    .q4-answer-list li { color: #243b53; }
+    .q4-chart { display: grid; gap: 0.5rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
+    .q4-chart li {
+      display: grid;
+      grid-template-columns: minmax(5rem, 1fr) minmax(3.5rem, 1.2fr) 4.5rem;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.9rem;
+    }
+    .q4-track {
+      position: relative;
+      height: 1rem;
+      background: linear-gradient(to right, transparent calc(50% - 1px), #486581 50%, transparent calc(50% + 1px));
+    }
+    .q4-bar-fill {
+      position: absolute;
+      top: 0.1rem;
+      height: 0.8rem;
+      border-radius: 999px;
+      background: #94a3b8;
+    }
+    .q4-chart li.largest-increase .q4-bar-fill { background: #16803c; }
+    .q4-chart li.decrease .q4-bar-fill { background: #c62828; }
+    .q4-percent { text-align: right; font-variant-numeric: tabular-nums; }
     .bar-chart { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
     .bar-chart li {
       display: grid;
@@ -268,7 +296,17 @@
         </figure>
       </section>
       <section id="q4" class="question-anchor" aria-labelledby="q4-title">
-        <h4 id="q4-title">Q4</h4>
+        <h4 id="q4-title" class="question-heading">
+          <span>Q4</span>
+          <span>How did the median sale price change from 2024 to 2025 in each campus area?</span>
+        </h4>
+        <p id="q4-answer" class="q1-answer" aria-live="polite" hidden></p>
+        <p class="q4-note">Medians use sales dated 2024 or 2025 and priced from $10,000 to $5,000,000, inclusive. Percent change is (2025 median − 2024 median) ÷ 2024 median.</p>
+        <ol id="q4-answer-list" class="q4-answer-list" hidden></ol>
+        <figure id="q4-figure" class="q4-figure" hidden>
+          <figcaption>Change in median sale price from 2024 to 2025, by campus area</figcaption>
+          <ol id="q4-chart" class="q4-chart" aria-label="Percent change in median sale price by campus area"></ol>
+        </figure>
       </section>
       <section id="q5" class="question-anchor" aria-labelledby="q5-title">
         <h4 id="q5-title">Q5</h4>
@@ -366,10 +404,12 @@
         const byCity = new Map();
         const q1ByCity = new Map();
         const q2ByCity = new Map();
+        const q4ByCampus = new Map();
 
         sales.forEach((sale) => {
           const price = Number(sale.sale_price);
           const key = `${sale.city}, ${sale.state}`;
+          const saleYear = Number(sale.sale_date.slice(0, 4));
           if (Number.isFinite(price)) {
             if (!q2ByCity.has(key)) q2ByCity.set(key, []);
             q2ByCity.get(key).push(price);
@@ -381,6 +421,12 @@
           if (Number.isFinite(price) && price >= 10000 && price <= 5000000) {
             if (!q1ByCity.has(key)) q1ByCity.set(key, []);
             q1ByCity.get(key).push(price);
+            if (saleYear === 2024 || saleYear === 2025) {
+              if (!q4ByCampus.has(sale.university)) {
+                q4ByCampus.set(sale.university, { 2024: [], 2025: [] });
+              }
+              q4ByCampus.get(sale.university)[saleYear].push(price);
+            }
           }
         });
 
@@ -710,6 +756,95 @@
           });
         });
 
+        const q4Prices = [...q4ByCampus.entries()]
+          .map(([campus, yearlyPrices]) => {
+            if (!yearlyPrices[2024].length || !yearlyPrices[2025].length) {
+              throw new Error(`Missing qualifying sales for ${campus} in 2024 or 2025`);
+            }
+            const median2024 = median(yearlyPrices[2024]);
+            const median2025 = median(yearlyPrices[2025]);
+            return {
+              campus,
+              median2024,
+              median2025,
+              percentChange: ((median2025 - median2024) / median2024) * 100
+            };
+          })
+          .sort((a, b) => b.percentChange - a.percentChange || a.campus.localeCompare(b.campus));
+        const largestIncrease = q4Prices.find(({ percentChange }) => percentChange > 0);
+        const decreases = q4Prices.filter(({ percentChange }) => percentChange < 0);
+        const q4Answer = document.querySelector("#q4-answer");
+        const q4AnswerList = document.querySelector("#q4-answer-list");
+        const q4Figure = document.querySelector("#q4-figure");
+        const q4Chart = document.querySelector("#q4-chart");
+        const formatPercent = (value) => `${value > 0 ? "+" : ""}${new Intl.NumberFormat("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }).format(value)}%`;
+        q4Answer.append(
+          document.createTextNode("The largest increase was "),
+          boldText(largestIncrease.campus),
+          document.createTextNode(", where the median rose from "),
+          boldText(formatCurrency(largestIncrease.median2024)),
+          document.createTextNode(" in 2024 to "),
+          boldText(formatCurrency(largestIncrease.median2025)),
+          document.createTextNode(" in 2025, up "),
+          boldText(formatPercent(largestIncrease.percentChange)),
+          document.createTextNode(". Median prices decreased in ")
+        );
+        decreases.forEach((campusStats, index) => {
+          if (index > 0) q4Answer.append(document.createTextNode(" and "));
+          q4Answer.append(
+            boldText(campusStats.campus),
+            document.createTextNode(" ("),
+            boldText(formatPercent(campusStats.percentChange)),
+            document.createTextNode(")")
+          );
+        });
+        q4Answer.append(document.createTextNode("."));
+
+        const maxChange = Math.max(...q4Prices.map(({ percentChange }) => Math.abs(percentChange)));
+        q4Prices.forEach((campusStats) => {
+          const item = document.createElement("li");
+          const campusLabel = document.createElement("span");
+          const track = document.createElement("span");
+          const bar = document.createElement("span");
+          const percentLabel = document.createElement("span");
+          const isLargestIncrease = campusStats === largestIncrease;
+          const isDecrease = campusStats.percentChange < 0;
+          const barWidth = (Math.abs(campusStats.percentChange) / maxChange) * 50;
+          campusLabel.textContent = campusStats.campus;
+          track.className = "q4-track";
+          track.setAttribute("aria-hidden", "true");
+          bar.className = "q4-bar-fill";
+          bar.style.width = `${barWidth}%`;
+          bar.style.left = isDecrease ? `${50 - barWidth}%` : "50%";
+          percentLabel.className = "q4-percent";
+          percentLabel.textContent = formatPercent(campusStats.percentChange);
+          item.append(campusLabel, track, percentLabel);
+          track.append(bar);
+          if (isLargestIncrease) item.classList.add("largest-increase");
+          if (isDecrease) item.classList.add("decrease");
+          item.setAttribute(
+            "aria-label",
+            `${campusStats.campus}: ${formatCurrency(campusStats.median2024)} in 2024 to ${formatCurrency(campusStats.median2025)} in 2025, ${formatPercent(campusStats.percentChange)}`
+          );
+          q4Chart.append(item);
+
+          const answerItem = document.createElement("li");
+          answerItem.append(
+            boldText(campusStats.campus),
+            document.createTextNode(": 2024 median "),
+            boldText(formatCurrency(campusStats.median2024)),
+            document.createTextNode(", 2025 median "),
+            boldText(formatCurrency(campusStats.median2025)),
+            document.createTextNode(", change "),
+            boldText(formatPercent(campusStats.percentChange)),
+            document.createTextNode(".")
+          );
+          q4AnswerList.append(answerItem);
+        });
+
         const highestMedian = highest.medianPrice;
         q1Prices.forEach(({ city, medianPrice: cityMedian }) => {
           const item = document.createElement("li");
@@ -751,6 +886,9 @@
         q2Figure.hidden = false;
         q3Answer.hidden = false;
         q3Figure.hidden = false;
+        q4Answer.hidden = false;
+        q4AnswerList.hidden = false;
+        q4Figure.hidden = false;
       } catch (error) {
         status.textContent = "The sales data could not be loaded.";
         console.error(error);
