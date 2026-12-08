@@ -79,6 +79,26 @@
     .q2-cause { margin: 0.35rem 0 0 !important; color: #627d98 !important; }
     .q1-figure { margin: 1rem 0 0; }
     .q1-figure figcaption { margin-bottom: 0.75rem; color: #486581; font-weight: 600; }
+    .q2-figure { margin: 1rem 0 0; }
+    .q2-figure figcaption { margin-bottom: 0.5rem; color: #486581; font-weight: 600; }
+    .q2-legend { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 0.5rem; color: #486581; font-size: 0.875rem; }
+    .q2-legend-item { display: inline-flex; align-items: center; gap: 0.4rem; }
+    .q2-legend-marker { width: 0.65rem; height: 0.65rem; border: 2px solid #334155; border-radius: 50%; }
+    .q2-legend-marker.mean { background: #334155; }
+    .q2-legend-marker.highest { border-color: #d97706; background: #d97706; }
+    .q2-chart-scroll { overflow-x: auto; }
+    .q2-chart { display: block; width: 100%; min-width: 48rem; height: auto; font-family: Arial, sans-serif; }
+    .q2-chart text { fill: #486581; font-size: 12px; }
+    .q2-chart .q2-gridline { stroke: #e6edf3; stroke-width: 1; }
+    .q2-chart .q2-row-line { stroke: #94a3b8; stroke-width: 2; }
+    .q2-chart .q2-median { fill: #fff; stroke: #334155; stroke-width: 2; }
+    .q2-chart .q2-mean { fill: #334155; stroke: #334155; stroke-width: 1; }
+    .q2-chart .q2-city { fill: #243b53; }
+    .q2-chart .q2-gap { fill: #486581; }
+    .q2-chart .q2-highest-line { stroke: #d97706; stroke-width: 3; }
+    .q2-chart .q2-highest-marker { fill: #d97706; stroke: #d97706; }
+    .q2-chart .q2-highest-median { fill: #fff; stroke: #d97706; stroke-width: 2.5; }
+    .q2-chart .q2-highest-label { fill: #9a4f00; font-weight: 700; }
     .bar-chart { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
     .bar-chart li {
       display: grid;
@@ -195,6 +215,17 @@
         </h4>
         <p id="q2-answer" class="q1-answer" aria-live="polite" hidden></p>
         <p id="q2-cause" class="q2-cause" hidden></p>
+        <figure id="q2-figure" class="q2-figure" hidden>
+          <figcaption>Mean and median sales price by city, all rows</figcaption>
+          <div class="q2-legend" aria-label="Chart legend">
+            <span class="q2-legend-item"><span class="q2-legend-marker" aria-hidden="true"></span>Median</span>
+            <span class="q2-legend-item"><span class="q2-legend-marker mean" aria-hidden="true"></span>Mean</span>
+            <span class="q2-legend-item"><span class="q2-legend-marker highest" aria-hidden="true"></span>Highest gap</span>
+          </div>
+          <div class="q2-chart-scroll" role="region" aria-label="Mean and median prices by city chart" tabindex="0">
+            <svg id="q2-chart" class="q2-chart" role="img"></svg>
+          </div>
+        </figure>
       </section>
       <section id="q3" class="question-anchor" aria-labelledby="q3-title">
         <h4 id="q3-title">Q3</h4>
@@ -399,13 +430,116 @@
         const causeLabel = document.createElement("strong");
         causeLabel.textContent = "What causes it: ";
         const highestSale = Math.max(...highestMeanGap.prices);
+        const boldText = (text) => {
+          const element = document.createElement("strong");
+          element.textContent = text;
+          return element;
+        };
+        const salesAboveFiveMillion = highestMeanGap.prices.filter((price) => price > 5000000).length;
         q2Cause.append(
           causeLabel,
-          document.createTextNode(
-            `${highestMeanGap.city} has a recorded sale of ${formatCurrency(highestSale)}, far above the rest of its prices. `
-            + "That extreme value pulls the mean upward, while the median is much less affected because it reflects the middle sale."
-          )
+          document.createTextNode(" "),
+          boldText(highestMeanGap.city),
+          document.createTextNode(" has a recorded sale of "),
+          boldText(formatCurrency(highestSale)),
+          document.createTextNode(`, about ${Math.round(highestSale / highestMeanGap.medianPrice)} times its median price of `),
+          boldText(formatCurrency(highestMeanGap.medianPrice)),
+          document.createTextNode(". Of "),
+          document.createTextNode(highestMeanGap.prices.length.toLocaleString("en-US")),
+          document.createTextNode(" sales, "),
+          document.createTextNode(salesAboveFiveMillion.toLocaleString("en-US")),
+          document.createTextNode(" are above "),
+          boldText(formatCurrency(5000000)),
+          document.createTextNode(". The dataset description flags prices above this threshold as implausible, so this recorded upper tail should not be read as typical or independently verified. Because this comparison keeps all rows, high-priced sales raise the mean to "),
+          boldText(formatCurrency(highestMeanGap.meanPrice)),
+          document.createTextNode(", while the median stays at the middle sale price of "),
+          boldText(formatCurrency(highestMeanGap.medianPrice)),
+          document.createTextNode("; the mean is "),
+          boldText(q2Percent.textContent),
+          document.createTextNode(" above the median.")
         );
+
+        const q2Figure = document.querySelector("#q2-figure");
+        const q2Chart = document.querySelector("#q2-chart");
+        const svgNamespace = "http://www.w3.org/2000/svg";
+        const addSvgElement = (name, attributes, parent = q2Chart) => {
+          const element = document.createElementNS(svgNamespace, name);
+          Object.entries(attributes).forEach(([attribute, value]) => element.setAttribute(attribute, value));
+          parent.append(element);
+          return element;
+        };
+        const chartTitle = addSvgElement("title", { id: "q2-chart-title" });
+        chartTitle.textContent = "Mean and median sales price by city, all rows";
+        const chartDescription = addSvgElement("desc", { id: "q2-chart-description" });
+        chartDescription.textContent = "Each city has a line connecting its median sale price, shown as an empty circle, to its mean sale price, shown as a filled circle. Cities are ordered by the mean-to-median gap, with the highest gap highlighted in orange. The percentage gap is shown in the right-hand column.";
+        q2Chart.setAttribute("aria-labelledby", "q2-chart-title q2-chart-description");
+        const chartWidth = 980;
+        const plotLeft = 175;
+        const plotRight = 720;
+        const gapColumn = 960;
+        const rowStart = 82;
+        const rowHeight = 32;
+        const chartHeight = rowStart + q2Prices.length * rowHeight + 12;
+        const maxMean = Math.max(...q2Prices.map(({ meanPrice }) => meanPrice));
+        const tickStep = Math.ceil(maxMean / 5 / 100000) * 100000;
+        const priceDomain = tickStep * 5;
+        const priceX = (price) => plotLeft + (price / priceDomain) * (plotRight - plotLeft);
+        q2Chart.setAttribute("viewBox", `0 0 ${chartWidth} ${chartHeight}`);
+        addSvgElement("text", { x: plotLeft, y: 18, class: "q2-axis-title" }).textContent = "Sale price (USD)";
+        addSvgElement("text", {
+          x: gapColumn,
+          y: 48,
+          "text-anchor": "end",
+          class: "q2-gap q2-axis-title"
+        }).textContent = "Gap";
+        addSvgElement("line", { x1: plotLeft, y1: 56, x2: plotRight, y2: 56, class: "q2-gridline" });
+        for (let tick = 0; tick <= 5; tick += 1) {
+          const value = tick * tickStep;
+          const x = priceX(value);
+          addSvgElement("line", {
+            x1: x,
+            y1: 56,
+            x2: x,
+            y2: chartHeight - 8,
+            class: "q2-gridline"
+          });
+          addSvgElement("text", { x, y: 48, "text-anchor": "middle" }).textContent = formatCurrency(value);
+        }
+        q2Prices.forEach((cityStats, index) => {
+          const y = rowStart + index * rowHeight;
+          const highestGap = index === 0;
+          const lineClass = highestGap ? "q2-highest-line" : "q2-row-line";
+          const cityClass = highestGap ? "q2-city q2-highest-label" : "q2-city";
+          const gapClass = highestGap ? "q2-gap q2-highest-label" : "q2-gap";
+          const medianX = priceX(cityStats.medianPrice);
+          const meanX = priceX(cityStats.meanPrice);
+          const formattedGap = `${new Intl.NumberFormat("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          }).format(cityStats.aboveMedianPercent)}%`;
+          addSvgElement("text", { x: 10, y: y + 4, class: cityClass }).textContent = cityStats.city;
+          addSvgElement("line", { x1: medianX, y1: y, x2: meanX, y2: y, class: lineClass });
+          const medianMarker = addSvgElement("circle", {
+            cx: medianX,
+            cy: y,
+            r: 5.5,
+            class: highestGap ? "q2-highest-median" : "q2-median"
+          });
+          addSvgElement("title", {}, medianMarker).textContent = `${cityStats.city} median: ${formatCurrency(cityStats.medianPrice)}`;
+          const meanMarker = addSvgElement("circle", {
+            cx: meanX,
+            cy: y,
+            r: 5.5,
+            class: highestGap ? "q2-highest-marker" : "q2-mean"
+          });
+          addSvgElement("title", {}, meanMarker).textContent = `${cityStats.city} mean: ${formatCurrency(cityStats.meanPrice)}`;
+          addSvgElement("text", {
+            x: gapColumn,
+            y: y + 4,
+            "text-anchor": "end",
+            class: gapClass
+          }).textContent = formattedGap;
+        });
 
         const highestMedian = highest.medianPrice;
         q1Prices.forEach(({ city, medianPrice: cityMedian }) => {
@@ -445,6 +579,7 @@
         q1Figure.hidden = false;
         q2Answer.hidden = false;
         q2Cause.hidden = false;
+        q2Figure.hidden = false;
       } catch (error) {
         status.textContent = "The sales data could not be loaded.";
         console.error(error);

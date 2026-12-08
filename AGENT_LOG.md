@@ -17,3 +17,9 @@ Copy this outline for each entry:
 - **Asked:** Q1 is "Which city has the highest median sale price?". Place this question next to "Q1, then answer the question below it. Bold the City and the median price and include the sales number. then show the median sales price of every city in a bar graph and highlight the highest one.
 - **Agent produced:** Added the Q1 prompt, a bolded data-driven answer with qualifying sales count, and a bar chart for all cities with the highest median highlighted.
 - **Checked or changed:** Computed Q1 using the documented inclusive $10,000-$5,000,000 price range and city-plus-state grouping: Davis, CA, $889,000 across 941 sales; 18 cities and 35,371 qualifying sales total. Kept the existing overview table's separate $100,000 minimum rule unchanged.
+
+## 2026-12-08: Explaining and charting the mean-median gap
+
+- **Asked:** "For \"What causes it\", be more descriptive and detailed and bold the city name, prices, and percentages. Then below it, add a line graph titled \"Mean and median sales price by city, all rows\", where Median is an empty circle and Mean is a closed circle. Connect the dots with a line and add a Gap column on the very right with the corresponding percentages. Bold the city and the percentage with the highest gap and highlight it on the graph with an orange color."
+- **Agent produced:** Expanded Q2's data-driven explanation, bolded its city, prices and percentage, and added a responsive all-row dumbbell chart with open median markers, filled mean markers, connecting lines, and a right-side gap column. The highest-gap city and chart marks are highlighted in orange.
+- **Checked or changed:** Verified all 18 city groups use all 35,442 rows; confirmed Athens, GA has the highest gap (32.80%), a $370,000 median, a $491,377 mean and a recorded $81,510,000 sale. Checked the rendered page and chart in a browser.
