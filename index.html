@@ -229,10 +229,13 @@
       <h2 id="analysis-title">The Analysis</h2>
       <h3>Ten Questions</h3>
       <p>
-        Questions 1 to 6 always use the full dataset. Questions 7 to 10 have their own settings,
-        and their answers and charts update as you change them. Unless a question says otherwise,
-        prices are limited to sales from $10,000 to $5,000,000, a 'city' is a city and state
-        together, and a 'campus area' is the nearest university.
+        Unless a question says otherwise, graded answers include sales priced from $10,000 to
+        $5,000,000, inclusive; use the median; group cities by city and state; and group campus
+        areas by the university column. Q2 uses all rows, while Q3 compares all rows with rows in
+        the price range. Year and month come from sale date. Days on market is contract date minus
+        list date, using only rows with both dates. Repeated street addresses are kept as separate
+        sales, with listing ID as the key. If results tie, all tied cities or campus areas are
+        reported.
       </p>
       <nav class="question-nav" aria-label="Jump to a question">
         <a href="#q1">Q1</a>
