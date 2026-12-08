@@ -68,6 +68,30 @@
     .question-nav a { color: #7a2948; }
     .question-anchor { margin-top: 1.5rem; scroll-margin-top: 1rem; }
     .question-anchor h4 { margin: 0; color: #243b53; }
+    .question-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+    .q1-answer { margin: 0.75rem 0 0; color: #243b53; }
+    .q1-note { margin: 0.35rem 0 0; color: #627d98; font-size: 0.9rem; }
+    .q1-figure { margin: 1rem 0 0; }
+    .q1-figure figcaption { margin-bottom: 0.75rem; color: #486581; font-weight: 600; }
+    .bar-chart { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+    .bar-chart li {
+      display: grid;
+      grid-template-columns: minmax(6.5rem, 10rem) minmax(2rem, 1fr) auto;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.9rem;
+    }
+    .bar-city { overflow-wrap: anywhere; }
+    .bar-track { height: 0.85rem; overflow: hidden; border-radius: 999px; background: #eaf2f8; }
+    .bar-fill { display: block; height: 100%; border-radius: inherit; background: #7a9e9f; }
+    .bar-chart li.highest .bar-fill { background: #d97706; }
+    .bar-chart li.highest .bar-city,
+    .bar-chart li.highest .bar-price { font-weight: 700; color: #8a4300; }
     table { width: 100%; border-collapse: collapse; }
     th, td { padding: 0.8rem 1rem; text-align: left; }
     th {
@@ -152,7 +176,16 @@
         <a href="#q10">Q10</a>
       </nav>
       <section id="q1" class="question-anchor" aria-labelledby="q1-title">
-        <h4 id="q1-title">Q1</h4>
+        <h4 id="q1-title" class="question-heading">
+          <span>Q1</span>
+          <span>Which city has the highest median sale price?</span>
+        </h4>
+        <p id="q1-answer" class="q1-answer" aria-live="polite" hidden></p>
+        <p class="q1-note">Based on sales from $10,000 to $5,000,000, inclusive; cities are grouped by city and state.</p>
+        <figure class="q1-figure" hidden>
+          <figcaption>Median sale price by city</figcaption>
+          <ol id="q1-chart" class="bar-chart" aria-label="Median sale price by city"></ol>
+        </figure>
       </section>
       <section id="q2" class="question-anchor" aria-labelledby="q2-title">
         <h4 id="q2-title">Q2</h4>
@@ -257,36 +290,88 @@
         if (!response.ok) throw new Error(`CSV request failed with ${response.status}`);
         const sales = parseCsv(await response.text());
         const byCity = new Map();
+        const q1ByCity = new Map();
 
         sales.forEach((sale) => {
           const price = Number(sale.sale_price);
-          if (!Number.isFinite(price) || price < 100000) return;
           const key = `${sale.city}, ${sale.state}`;
-          if (!byCity.has(key)) byCity.set(key, []);
-          byCity.get(key).push(price);
+          if (Number.isFinite(price) && price >= 100000) {
+            if (!byCity.has(key)) byCity.set(key, []);
+            byCity.get(key).push(price);
+          }
+          if (Number.isFinite(price) && price >= 10000 && price <= 5000000) {
+            if (!q1ByCity.has(key)) q1ByCity.set(key, []);
+            q1ByCity.get(key).push(price);
+          }
         });
 
-        [...byCity.entries()]
+        const overviewPrices = [...byCity.entries()]
           .map(([city, prices]) => ({
             city,
             medianPrice: median(prices),
             salesIncluded: prices.length
           }))
-          .sort((a, b) => b.medianPrice - a.medianPrice ||
-            a.city.localeCompare(b.city))
-          .forEach(({ city, medianPrice, salesIncluded }, index) => {
-            const row = document.createElement("tr");
-            const rankCell = document.createElement("td");
-            const cityCell = document.createElement("td");
-            const priceCell = document.createElement("td");
-            const salesCell = document.createElement("td");
-            rankCell.textContent = index + 1;
-            cityCell.textContent = city;
-            priceCell.textContent = formatCurrency(medianPrice);
-            salesCell.textContent = salesIncluded.toLocaleString("en-US");
-            row.append(rankCell, cityCell, priceCell, salesCell);
-            body.append(row);
-          });
+          .sort((a, b) => b.medianPrice - a.medianPrice || a.city.localeCompare(b.city));
+        overviewPrices.forEach(({ city, medianPrice, salesIncluded }, index) => {
+          const row = document.createElement("tr");
+          const rankCell = document.createElement("td");
+          const cityCell = document.createElement("td");
+          const priceCell = document.createElement("td");
+          const salesCell = document.createElement("td");
+          rankCell.textContent = index + 1;
+          cityCell.textContent = city;
+          priceCell.textContent = formatCurrency(medianPrice);
+          salesCell.textContent = salesIncluded.toLocaleString("en-US");
+          row.append(rankCell, cityCell, priceCell, salesCell);
+          body.append(row);
+        });
+
+        const q1Prices = [...q1ByCity.entries()]
+          .map(([city, prices]) => ({
+            city,
+            medianPrice: median(prices),
+            salesIncluded: prices.length
+          }))
+          .sort((a, b) => b.medianPrice - a.medianPrice || a.city.localeCompare(b.city));
+        const q1Answer = document.querySelector("#q1-answer");
+        const q1Figure = document.querySelector(".q1-figure");
+        const q1Chart = document.querySelector("#q1-chart");
+        const highest = q1Prices[0];
+        const cityName = document.createElement("strong");
+        const medianPrice = document.createElement("strong");
+        cityName.textContent = highest.city;
+        medianPrice.textContent = formatCurrency(highest.medianPrice);
+        q1Answer.append(
+          cityName,
+          document.createTextNode(" has the highest median sale price at "),
+          medianPrice,
+          document.createTextNode(`, based on ${highest.salesIncluded.toLocaleString("en-US")} qualifying sales.`)
+        );
+        const highestMedian = highest.medianPrice;
+        q1Prices.forEach(({ city, medianPrice: cityMedian }) => {
+          const item = document.createElement("li");
+          const cityLabel = document.createElement("span");
+          const track = document.createElement("span");
+          const bar = document.createElement("span");
+          const priceLabel = document.createElement("span");
+          cityLabel.className = "bar-city";
+          cityLabel.textContent = city;
+          track.className = "bar-track";
+          track.setAttribute("aria-hidden", "true");
+          bar.className = "bar-fill";
+          bar.style.width = `${(cityMedian / highestMedian) * 100}%`;
+          priceLabel.className = "bar-price";
+          priceLabel.textContent = formatCurrency(cityMedian);
+          item.append(cityLabel, track, priceLabel);
+          track.append(bar);
+          if (cityMedian === highestMedian) {
+            item.classList.add("highest");
+            item.setAttribute("aria-label", `${city}: ${formatCurrency(cityMedian)}, highest median sale price`);
+          } else {
+            item.setAttribute("aria-label", `${city}: ${formatCurrency(cityMedian)}`);
+          }
+          q1Chart.append(item);
+        });
 
         cityCount.textContent = byCity.size.toLocaleString("en-US");
         salesCount.textContent = [...byCity.values()]
@@ -296,6 +381,8 @@
         status.hidden = true;
         tableTitle.hidden = false;
         table.hidden = false;
+        q1Answer.hidden = false;
+        q1Figure.hidden = false;
       } catch (error) {
         status.textContent = "The sales data could not be loaded.";
         console.error(error);
