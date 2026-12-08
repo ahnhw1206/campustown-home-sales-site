@@ -115,6 +115,7 @@
     .q3-chart .q3-line.q3-stationary { stroke-dasharray: 1 4; stroke-linecap: round; }
     .q3-chart .q3-point { fill: #334155; stroke: #334155; }
     .q3-chart .q3-city { fill: #243b53; }
+    .q3-chart .q3-moved-city { fill: #243b53; font-weight: 700; }
     .q3-chart .q3-rank { fill: #486581; }
     .q3-chart .q3-highest { fill: #9a4f00; stroke: #d97706; font-weight: 700; }
     .q3-chart text.q3-highest { stroke: none; }
@@ -650,9 +651,9 @@
         const q3Title = addQ3SvgElement("title", { id: "q3-chart-title" });
         q3Title.textContent = "City ranks by mean sale price, all rows compared with the price rule";
         const q3Description = addQ3SvgElement("desc", { id: "q3-chart-description" });
-        q3Description.textContent = "Each city's line connects its mean sale-price rank using all rows on the left with its rank using sales from $10,000 to $5,000,000 inclusive on the right. Rank 1 is the highest mean. Lines are dotted when the rank is unchanged and bold when it changes. The city with the largest rank change is highlighted in orange.";
+        q3Description.textContent = "Each city's line connects its mean sale-price rank using all rows on the left with its rank and city name using sales from $10,000 to $5,000,000 inclusive on the right. Rank 1 is the highest mean. Lines are dotted when the rank is unchanged and bold when it changes. City names with changed ranks are bold, and the city with the largest rank change is highlighted in orange.";
         q3Chart.setAttribute("aria-labelledby", "q3-chart-title q3-chart-description");
-        const q3ChartWidth = 800;
+        const q3ChartWidth = 920;
         const q3Top = 72;
         const q3RowHeight = 28;
         const q3ChartHeight = q3Top + q3Cities.length * q3RowHeight + 14;
@@ -679,7 +680,7 @@
           addQ3SvgElement("text", {
             x: 10,
             y: firstY + 4,
-            class: isLargestChange ? "q3-highest" : "q3-city"
+            class: isLargestChange ? "q3-highest" : hasRankChanged ? "q3-moved-city" : "q3-city"
           }).textContent = cityStats.city;
           addQ3SvgElement("text", {
             x: allRowsX - 14,
@@ -692,6 +693,11 @@
             y: secondY + 4,
             class: isLargestChange ? "q3-highest" : "q3-rank"
           }).textContent = cityStats.priceRuleRank;
+          addQ3SvgElement("text", {
+            x: priceRuleX + 36,
+            y: secondY + 4,
+            class: isLargestChange ? "q3-highest" : hasRankChanged ? "q3-moved-city" : "q3-city"
+          }).textContent = cityStats.city;
           [ [allRowsX, firstY], [priceRuleX, secondY] ].forEach(([x, y]) => {
             const point = addQ3SvgElement("circle", {
               cx: x,
