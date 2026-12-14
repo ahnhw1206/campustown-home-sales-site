@@ -41,3 +41,9 @@ Copy this outline for each entry:
 - **Asked:** "Use these rules for all graded questions unless a question says otherwise."
 - **Agent produced:** Added the analysis defaults and exceptions to `AGENTS.md` and the visible analysis methodology on the site. Kept the separate overview table's $100,000 cutoff unchanged.
 - **Checked or changed:** Confirmed the documented rules distinguish Q2 and Q3's all-row calculations, define city and campus-area groups, specify date handling, preserve repeated-address sales, and require reporting ties.
+
+## 2026-12-14: Adding a bedroom selector and box chart for Q7
+
+- **Asked:** "Q7 is "For a chosen number of bedrooms, which city has the lowest median sale price?". the answer should answer this question: For a selected number of bedrooms (exactly that number), which city has the lowest median sale price? Show every city's median sale price and number of sales for that bedroom count. make it so that the user can select from different bedroom numbers (drop down selection options), and the answer changes accordingly. and make the chart a box chart that also changes based on the bedroom number the user chooses."
+- **Agent produced:** Added an exact-bedroom dropdown, a data-driven lowest-median answer with ties supported, a table of qualifying city medians and sales counts, and a responsive box-and-whisker chart that updates with the selection.
+- **Checked or changed:** Recomputed and compared every displayed city, median, sales count, answer, and chart box against the CSV for all 19 available bedroom counts. Verified the answer and chart update on selection, checked the compact chart layout, and confirmed the browser console has no errors.
