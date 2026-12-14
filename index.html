@@ -200,24 +200,15 @@
     .q7-controls select { padding: 0.35rem 0.5rem; font: inherit; }
     .q7-answer { margin: 0.75rem 0 0; color: #243b53; }
     .q7-note { margin: 0.35rem 0 0; color: #627d98; font-size: 0.9rem; }
-    .q7-table-scroll { margin-top: 0.75rem; overflow-x: auto; }
-    .q7-table { min-width: 22rem; }
-    .q7-table caption { padding: 0.5rem; color: #486581; font-weight: 600; text-align: left; }
-    .q7-table th, .q7-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid #e6edf3; }
-    .q7-table td:nth-child(n + 2), .q7-table th:nth-child(n + 2) { text-align: right; font-variant-numeric: tabular-nums; }
-    .q7-table tr.lowest { color: #1d4ed8; font-weight: 700; }
     .q7-figure { margin: 1rem 0 0; }
     .q7-figure figcaption { margin-bottom: 0.25rem; color: #486581; font-weight: 600; }
-    .q7-legend, .q7-note { margin: 0.35rem 0 0; color: #627d98; font-size: 0.9rem; }
+    .q7-note { margin: 0.35rem 0 0; color: #627d98; font-size: 0.9rem; }
     .q7-chart { display: block; width: 100%; height: auto; font-family: Arial, sans-serif; }
     .q7-chart text { fill: #486581; font-size: 12px; }
     .q7-chart .q7-gridline { stroke: #e6edf3; stroke-width: 1; }
     .q7-chart .q7-city { fill: #243b53; }
-    .q7-chart .q7-box { fill: #94a3b8; fill-opacity: 0.3; stroke: #64748b; stroke-width: 1.5; }
-    .q7-chart .q7-whisker { stroke: #64748b; stroke-width: 1.5; }
-    .q7-chart .q7-median { stroke: #334155; stroke-width: 3; }
-    .q7-chart .q7-box.lowest { fill: #2563eb; stroke: #1d4ed8; }
-    .q7-chart .q7-whisker.lowest, .q7-chart .q7-median.lowest { stroke: #1d4ed8; }
+    .q7-chart .q7-bar { fill: #94a3b8; }
+    .q7-chart .q7-bar.lowest { fill: #2563eb; }
     .q7-chart .q7-highlight { fill: #1d4ed8; font-weight: 700; }
     .bar-chart { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
     .bar-chart li {
@@ -429,19 +420,9 @@
           <select id="q7-bedrooms" disabled></select>
         </div>
         <p id="q7-answer" class="q7-answer" aria-live="polite" hidden></p>
-        <p class="q7-note">Includes sales with exactly the selected number of bedrooms and sale prices from $10,000 to $5,000,000, inclusive. Cities are grouped by city and state; each sale is counted once.</p>
-        <div id="q7-table-scroll" class="q7-table-scroll" hidden>
-          <table class="q7-table">
-            <caption id="q7-table-caption"></caption>
-            <thead>
-              <tr><th scope="col">City</th><th scope="col">Median sale price</th><th scope="col">Sales</th></tr>
-            </thead>
-            <tbody id="q7-table-body"></tbody>
-          </table>
-        </div>
         <figure id="q7-figure" class="q7-figure" hidden>
-          <figcaption>Sale-price distribution by city</figcaption>
-          <p class="q7-legend">Line: 10th to 90th percentile. Box: middle half of sales. Thick line: median.</p>
+          <figcaption id="q7-chart-title"></figcaption>
+          <p id="q7-chart-subtitle" class="q7-note"></p>
           <svg id="q7-chart" class="q7-chart" role="img"></svg>
         </figure>
       </section>
@@ -1382,10 +1363,9 @@
 
         const q7Select = document.querySelector("#q7-bedrooms");
         const q7Answer = document.querySelector("#q7-answer");
-        const q7TableScroll = document.querySelector("#q7-table-scroll");
-        const q7TableCaption = document.querySelector("#q7-table-caption");
-        const q7TableBody = document.querySelector("#q7-table-body");
         const q7Figure = document.querySelector("#q7-figure");
+        const q7ChartTitle = document.querySelector("#q7-chart-title");
+        const q7ChartSubtitle = document.querySelector("#q7-chart-subtitle");
         const q7Chart = document.querySelector("#q7-chart");
         const q7Bedrooms = new Map([...q7ByBedrooms.entries()].map(([bedrooms, cities]) => [
           bedrooms,
@@ -1393,10 +1373,6 @@
             .map(([city, prices]) => ({
               city,
               medianPrice: median(prices),
-              firstQuartile: quantile(prices, 0.25),
-              thirdQuartile: quantile(prices, 0.75),
-              tenthPercentile: quantile(prices, 0.1),
-              ninetiethPercentile: quantile(prices, 0.9),
               sales: prices.length
             }))
             .sort((a, b) => a.medianPrice - b.medianPrice || a.city.localeCompare(b.city))
@@ -1448,38 +1424,25 @@
             );
           });
           q7Answer.append(document.createTextNode("."));
-          q7TableCaption.textContent = `Median sale price and sales by city, exactly ${bedrooms} ${bedrooms === 1 ? "bedroom" : "bedrooms"}`;
-          q7TableBody.replaceChildren();
-          q7Prices.forEach((cityStats) => {
-            const row = document.createElement("tr");
-            const cityCell = document.createElement("th");
-            const medianCell = document.createElement("td");
-            const salesCell = document.createElement("td");
-            cityCell.scope = "row";
-            cityCell.textContent = cityStats.city;
-            medianCell.textContent = formatCurrency(cityStats.medianPrice);
-            salesCell.textContent = cityStats.sales.toLocaleString("en-US");
-            row.append(cityCell, medianCell, salesCell);
-            if (cityStats.medianPrice === lowestMedian) row.classList.add("lowest");
-            q7TableBody.append(row);
-          });
 
           q7Chart.replaceChildren();
           const chartWidth = Math.max(280, Math.floor(q7Figure.parentElement.clientWidth));
           const compactLayout = chartWidth < 700;
           const plotLeft = compactLayout ? 8 : 200;
-          const plotRight = chartWidth - (compactLayout ? 146 : 190);
-          const medianColumnX = chartWidth - (compactLayout ? 108 : 132);
-          const salesColumnX = chartWidth - 30;
-          const top = compactLayout ? 52 : 48;
-          const rowHeight = compactLayout ? 58 : 34;
-          const chartHeight = top + q7Prices.length * rowHeight + 40;
-          const maximumPrice = Math.max(...q7Prices.map(({ ninetiethPercentile }) => ninetiethPercentile));
+          const plotRight = chartWidth - (compactLayout ? 90 : 84);
+          const top = compactLayout ? 28 : 20;
+          const rowHeight = compactLayout ? 54 : 32;
+          const chartHeight = top + q7Prices.length * rowHeight + 36;
+          const maximumPrice = Math.max(...q7Prices.map(({ medianPrice }) => medianPrice));
           const priceMagnitude = 10 ** Math.floor(Math.log10(maximumPrice));
           const tickStep = priceMagnitude / 5;
           const axisMaximum = Math.ceil(maximumPrice / tickStep) * tickStep;
           const tickCount = Math.round(axisMaximum / tickStep);
           const x = (price) => plotLeft + (price / axisMaximum) * (plotRight - plotLeft);
+          const chartTitle = `Median sale price of ${bedrooms}-bedroom homes by city`;
+          q7ChartTitle.textContent = chartTitle;
+          q7ChartSubtitle.textContent =
+            `Homes with exactly ${bedrooms} bedrooms, sold from $10,000 to $5,000,000. Lowest median is highlighted`;
           const formatAxisPrice = (price) => new Intl.NumberFormat("en-US", {
             style: "currency",
             currency: "USD",
@@ -1488,18 +1451,10 @@
           }).format(price);
           q7Chart.setAttribute("viewBox", `0 0 ${chartWidth} ${chartHeight}`);
           q7Chart.setAttribute("height", chartHeight);
-          addQ7SvgElement("title", { id: "q7-chart-title" }).textContent =
-            `Sale-price distributions by city for homes with ${bedrooms} ${bedrooms === 1 ? "bedroom" : "bedrooms"}`;
+          addQ7SvgElement("title", { id: "q7-chart-svg-title" }).textContent = chartTitle;
           addQ7SvgElement("desc", { id: "q7-chart-description" }).textContent =
-            "Horizontal box plots compare qualifying sale prices by city. Boxes show the 25th to 75th percentiles, whiskers show the 10th to 90th percentiles, and thick lines show medians. The lowest-median city or cities are highlighted in blue; median prices and sale counts are listed at the right.";
-          q7Chart.setAttribute("aria-labelledby", "q7-chart-title q7-chart-description");
-          addQ7SvgElement("text", {
-            x: compactLayout ? 8 : plotLeft - 12,
-            y: 18,
-            "text-anchor": compactLayout ? "start" : "end"
-          }).textContent = "City";
-          addQ7SvgElement("text", { x: medianColumnX, y: 18, "text-anchor": "middle" }).textContent = "Median";
-          addQ7SvgElement("text", { x: salesColumnX, y: 18, "text-anchor": "end" }).textContent = "Sales";
+            "Horizontal bars compare median sale prices by city. The city or cities with the lowest median are highlighted in blue.";
+          q7Chart.setAttribute("aria-labelledby", "q7-chart-svg-title q7-chart-description");
           addQ7SvgElement("text", {
             x: (plotLeft + plotRight) / 2,
             y: chartHeight - 4,
@@ -1510,7 +1465,7 @@
             const tickX = x(price);
             addQ7SvgElement("line", {
               x1: tickX,
-              y1: top - 8,
+              y1: top - 4,
               x2: tickX,
               y2: chartHeight - 28,
               class: "q7-gridline"
@@ -1523,92 +1478,30 @@
           }
           q7Prices.forEach((cityStats, index) => {
             const rowTop = top + index * rowHeight;
-            const y = compactLayout ? rowTop + 40 : rowTop + rowHeight / 2;
+            const y = compactLayout ? rowTop + 39 : rowTop + rowHeight / 2;
             const isLowest = cityStats.medianPrice === lowestMedian;
-            const classSuffix = isLowest ? " lowest" : "";
             const cityLabel = addQ7SvgElement("text", {
               x: compactLayout ? 8 : plotLeft - 12,
               y: compactLayout ? rowTop + 12 : y + 4,
               "text-anchor": compactLayout ? "start" : "end",
               class: `q7-city${isLowest ? " q7-highlight" : ""}`
             });
-            if (compactLayout) {
-              const maxLabelWidth = medianColumnX - 20;
-              const words = cityStats.city.split(/\s+/);
-              const lines = [];
-              let line = "";
-              words.forEach((word) => {
-                const candidate = line ? `${line} ${word}` : word;
-                cityLabel.textContent = candidate;
-                if (line && cityLabel.getComputedTextLength() > maxLabelWidth) {
-                  lines.push(line);
-                  line = word;
-                } else {
-                  line = candidate;
-                }
-              });
-              if (line) lines.push(line);
-              if (lines.length > 1) {
-                cityLabel.replaceChildren();
-                lines.forEach((text, lineIndex) => {
-                  const lineElement = addQ7SvgElement("tspan", {
-                    x: 8,
-                    dy: lineIndex ? 12 : 0
-                  }, cityLabel);
-                  lineElement.textContent = text;
-                });
-              } else {
-                cityLabel.textContent = cityStats.city;
-              }
-            } else {
-              cityLabel.textContent = cityStats.city;
-            }
-            const whisker = addQ7SvgElement("line", {
-              x1: x(cityStats.tenthPercentile),
-              y1: y,
-              x2: x(cityStats.ninetiethPercentile),
-              y2: y,
-              class: `q7-whisker${classSuffix}`
-            });
-            [cityStats.tenthPercentile, cityStats.ninetiethPercentile].forEach((endpoint) => {
-              addQ7SvgElement("line", {
-                x1: x(endpoint),
-                y1: y - 4,
-                x2: x(endpoint),
-                y2: y + 4,
-                class: `q7-whisker${classSuffix}`
-              });
-            });
-            const box = addQ7SvgElement("rect", {
-              x: x(cityStats.firstQuartile),
+            cityLabel.textContent = cityStats.city;
+            const bar = addQ7SvgElement("rect", {
+              x: plotLeft,
               y: y - 7,
-              width: Math.max(1, x(cityStats.thirdQuartile) - x(cityStats.firstQuartile)),
+              width: Math.max(1, x(cityStats.medianPrice) - plotLeft),
               height: 14,
-              class: `q7-box${classSuffix}`
+              rx: 2,
+              class: `q7-bar${isLowest ? " lowest" : ""}`
             });
-            const medianLine = addQ7SvgElement("line", {
-              x1: x(cityStats.medianPrice),
-              y1: y - 8,
-              x2: x(cityStats.medianPrice),
-              y2: y + 8,
-              class: `q7-median${classSuffix}`
-            });
-            const details = `${cityStats.city}: ${formatCurrency(cityStats.medianPrice)} median from ${cityStats.sales.toLocaleString("en-US")} sales; middle half ${formatCurrency(cityStats.firstQuartile)} to ${formatCurrency(cityStats.thirdQuartile)}; 10th to 90th percentile ${formatCurrency(cityStats.tenthPercentile)} to ${formatCurrency(cityStats.ninetiethPercentile)}`;
-            [whisker, box, medianLine].forEach((element) => {
-              addQ7SvgElement("title", {}, element).textContent = details;
-            });
+            addQ7SvgElement("title", {}, bar).textContent =
+              `${cityStats.city}: ${formatCurrency(cityStats.medianPrice)} median from ${cityStats.sales.toLocaleString("en-US")} sales`;
             addQ7SvgElement("text", {
-              x: medianColumnX,
-              y: compactLayout ? rowTop + 12 : y + 4,
-              "text-anchor": "middle",
+              x: plotRight + 8,
+              y: y + 4,
               class: isLowest ? "q7-highlight" : ""
             }).textContent = formatCurrency(cityStats.medianPrice);
-            addQ7SvgElement("text", {
-              x: salesColumnX,
-              y: compactLayout ? rowTop + 12 : y + 4,
-              "text-anchor": "end",
-              class: isLowest ? "q7-highlight" : ""
-            }).textContent = cityStats.sales.toLocaleString("en-US");
           });
         };
         q7Select.addEventListener("change", renderQ7);
@@ -1667,7 +1560,6 @@
         q6Figure.hidden = false;
         q7Select.disabled = false;
         q7Answer.hidden = false;
-        q7TableScroll.hidden = false;
         q7Figure.hidden = false;
         renderQ6Chart();
         renderQ7();
