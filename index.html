@@ -210,6 +210,20 @@
     .q7-chart .q7-bar { fill: #94a3b8; }
     .q7-chart .q7-bar.lowest { fill: #2563eb; }
     .q7-chart .q7-highlight { fill: #1d4ed8; font-weight: 700; }
+    .q8-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.75rem; color: #243b53; }
+    .q8-control { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+    .q8-controls input { width: 9rem; padding: 0.35rem 0.5rem; font: inherit; }
+    .q8-note { margin: 0.35rem 0 0; color: #627d98; font-size: 0.9rem; }
+    .q8-figure { margin: 1rem 0 0; }
+    .q8-figure figcaption { margin-bottom: 0.5rem; color: #486581; font-weight: 600; }
+    .q8-chart { display: block; width: 100%; height: auto; font-family: Arial, sans-serif; }
+    .q8-chart text { fill: #486581; font-size: 12px; }
+    .q8-chart .q8-gridline { stroke: #e6edf3; stroke-width: 1; }
+    .q8-chart .q8-city { fill: #243b53; }
+    .q8-chart .q8-dot { fill: #64748b; }
+    .q8-chart .q8-dot.shortest { fill: #2563eb; }
+    .q8-chart .q8-value { fill: #486581; }
+    .q8-chart .q8-highlight { fill: #1d4ed8; font-weight: 700; }
     .bar-chart { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
     .bar-chart li {
       display: grid;
@@ -427,7 +441,27 @@
         </figure>
       </section>
       <section id="q8" class="question-anchor" aria-labelledby="q8-title">
-        <h4 id="q8-title">Q8</h4>
+        <h4 id="q8-title" class="question-heading">
+          <span>Q8</span>
+          <span>For a chosen price range, which city has the shortest median days on the market?</span>
+        </h4>
+        <div class="q8-controls">
+          <div class="q8-control">
+            <label for="q8-minimum">Minimum price</label>
+            <input id="q8-minimum" type="number" min="0" step="1" value="10000" disabled>
+          </div>
+          <div class="q8-control">
+            <label for="q8-maximum">Maximum price</label>
+            <input id="q8-maximum" type="number" min="0" step="1" value="5000000" disabled>
+          </div>
+        </div>
+        <p class="q8-note">Both ends are included, so a maximum of $400,000 includes a $400,000 sale.</p>
+        <p class="q8-note">Days on market is the number of days from list date to contract date. Only sales with both dates recorded are included.</p>
+        <p id="q8-answer" class="q1-answer" aria-live="polite" hidden></p>
+        <figure id="q8-figure" class="q8-figure" hidden>
+          <figcaption>Median days on the market by city</figcaption>
+          <svg id="q8-chart" class="q8-chart" role="img"></svg>
+        </figure>
       </section>
       <section id="q9" class="question-anchor" aria-labelledby="q9-title">
         <h4 id="q9-title">Q9</h4>
@@ -525,26 +559,25 @@
         const q5ByCampus = new Map();
         const q6ByCampus = new Map();
         const q7ByBedrooms = new Map();
+        const q8ByCity = new Map();
 
         sales.forEach((sale) => {
           const price = Number(sale.sale_price);
           const key = `${sale.city}, ${sale.state}`;
           const saleYear = Number(sale.sale_date.slice(0, 4));
-          if (
-            Number.isFinite(price) &&
-            price >= 10000 &&
-            price <= 5000000 &&
-            sale.list_date &&
-            sale.contract_date
-          ) {
+          if (Number.isFinite(price) && sale.list_date && sale.contract_date) {
             const listDate = Date.parse(`${sale.list_date}T00:00:00Z`);
             const contractDate = Date.parse(`${sale.contract_date}T00:00:00Z`);
             const daysOnMarket = (contractDate - listDate) / 86400000;
             if (!Number.isFinite(daysOnMarket)) {
               throw new Error(`Invalid listing or contract date for listing ${sale.listing_id}`);
             }
-            if (!q5ByCampus.has(sale.university)) q5ByCampus.set(sale.university, []);
-            q5ByCampus.get(sale.university).push(daysOnMarket);
+            if (!q8ByCity.has(key)) q8ByCity.set(key, []);
+            q8ByCity.get(key).push({ price, daysOnMarket });
+            if (price >= 10000 && price <= 5000000) {
+              if (!q5ByCampus.has(sale.university)) q5ByCampus.set(sale.university, []);
+              q5ByCampus.get(sale.university).push(daysOnMarket);
+            }
           }
           if (Number.isFinite(price)) {
             if (!q2ByCity.has(key)) q2ByCity.set(key, []);
@@ -1517,6 +1550,147 @@
           q7ResizeFrame = window.requestAnimationFrame(renderQ7);
         }, { passive: true });
 
+        const q8Minimum = document.querySelector("#q8-minimum");
+        const q8Maximum = document.querySelector("#q8-maximum");
+        const q8Answer = document.querySelector("#q8-answer");
+        const q8Figure = document.querySelector("#q8-figure");
+        const q8Chart = document.querySelector("#q8-chart");
+        const q8SvgNamespace = "http://www.w3.org/2000/svg";
+        const addQ8SvgElement = (name, attributes, parent = q8Chart) => {
+          const element = document.createElementNS(q8SvgNamespace, name);
+          Object.entries(attributes).forEach(([attribute, value]) => element.setAttribute(attribute, value));
+          parent.append(element);
+          return element;
+        };
+        const renderQ8 = () => {
+          q8Answer.replaceChildren();
+          q8Chart.replaceChildren();
+          q8Figure.hidden = true;
+          const minimum = q8Minimum.value === "" ? NaN : Number(q8Minimum.value);
+          const maximum = q8Maximum.value === "" ? NaN : Number(q8Maximum.value);
+          if (!Number.isFinite(minimum) || !Number.isFinite(maximum)) {
+            q8Answer.textContent = "Enter both a minimum and maximum price to see the results.";
+            return;
+          }
+          if (minimum > maximum) {
+            q8Answer.textContent = "Minimum price must be less than or equal to maximum price.";
+            return;
+          }
+
+          const q8Prices = [...q8ByCity.entries()]
+            .map(([city, listings]) => {
+              const days = listings
+                .filter(({ price }) => price >= minimum && price <= maximum)
+                .map(({ daysOnMarket }) => daysOnMarket);
+              return days.length ? { city, medianDays: median(days), sales: days.length } : null;
+            })
+            .filter(Boolean)
+            .sort((a, b) => a.medianDays - b.medianDays || a.city.localeCompare(b.city));
+          if (!q8Prices.length) {
+            q8Answer.textContent = "No sales with both listing and contract dates fall within this inclusive price range.";
+            return;
+          }
+
+          const shortestMedian = q8Prices[0].medianDays;
+          const shortestCities = q8Prices.filter(({ medianDays }) => medianDays === shortestMedian);
+          q8Answer.append(document.createTextNode(
+            `For sales priced from ${formatCurrency(minimum)} to ${formatCurrency(maximum)}, both inclusive, the shortest median days on market is `
+          ));
+          shortestCities.forEach((cityStats, index) => {
+            if (index > 0) q8Answer.append(document.createTextNode(index === shortestCities.length - 1 ? " and " : ", "));
+            const cityLabel = document.createElement("strong");
+            cityLabel.textContent = cityStats.city;
+            const daysLabel = document.createElement("strong");
+            daysLabel.textContent = formatDays(cityStats.medianDays);
+            q8Answer.append(
+              cityLabel,
+              document.createTextNode(" at "),
+              daysLabel,
+              document.createTextNode(` across ${cityStats.sales.toLocaleString("en-US")} ${cityStats.sales === 1 ? "sale" : "sales"}`)
+            );
+          });
+          q8Answer.append(document.createTextNode("."));
+          q8Figure.hidden = false;
+
+          const chartWidth = Math.max(280, Math.floor(q8Figure.parentElement.clientWidth));
+          const compactLayout = chartWidth < 620;
+          const plotLeft = compactLayout ? 10 : 156;
+          const plotRight = chartWidth - 72;
+          const top = compactLayout ? 30 : 20;
+          const rowHeight = compactLayout ? 46 : 30;
+          const chartHeight = top + q8Prices.length * rowHeight + 48;
+          const maximumDays = Math.max(...q8Prices.map(({ medianDays }) => medianDays));
+          const maxTickCount = Math.max(2, Math.floor((plotRight - plotLeft) / 64));
+          const roughTickStep = maximumDays / maxTickCount || 1;
+          const tickMagnitude = 10 ** Math.floor(Math.log10(roughTickStep));
+          const normalizedTickStep = roughTickStep / tickMagnitude;
+          const tickMultiplier = normalizedTickStep <= 1 ? 1 :
+            normalizedTickStep <= 2 ? 2 :
+              normalizedTickStep <= 5 ? 5 : 10;
+          const tickStep = tickMultiplier * tickMagnitude;
+          const axisMaximum = Math.max(tickStep, Math.ceil(maximumDays / tickStep) * tickStep);
+          const tickCount = Math.round(axisMaximum / tickStep);
+          const x = (days) => plotLeft + (days / axisMaximum) * (plotRight - plotLeft);
+          q8Chart.setAttribute("viewBox", `0 0 ${chartWidth} ${chartHeight}`);
+          q8Chart.setAttribute("height", chartHeight);
+          addQ8SvgElement("title", { id: "q8-chart-title" }).textContent = "Median days on the market by city";
+          addQ8SvgElement("desc", { id: "q8-chart-description" }).textContent =
+            `Each dot shows a city's median days on the market for sales priced from ${formatCurrency(minimum)} to ${formatCurrency(maximum)}, inclusive. The city or cities with the shortest median are highlighted in blue.`;
+          q8Chart.setAttribute("aria-labelledby", "q8-chart-title q8-chart-description");
+          addQ8SvgElement("text", {
+            x: (plotLeft + plotRight) / 2,
+            y: chartHeight - 4,
+            "text-anchor": "middle"
+          }).textContent = "Days on the market";
+          for (let tick = 0; tick <= tickCount; tick += 1) {
+            const days = tick * tickStep;
+            const tickX = x(days);
+            addQ8SvgElement("line", {
+              x1: tickX,
+              y1: top - 4,
+              x2: tickX,
+              y2: chartHeight - 38,
+              class: "q8-gridline"
+            });
+            addQ8SvgElement("text", {
+              x: tickX,
+              y: chartHeight - 20,
+              "text-anchor": tick === 0 ? "start" : tick === tickCount ? "end" : "middle"
+            }).textContent = days;
+          }
+          q8Prices.forEach((cityStats, index) => {
+            const rowTop = top + index * rowHeight;
+            const y = compactLayout ? rowTop + 31 : rowTop + rowHeight / 2;
+            const isShortest = cityStats.medianDays === shortestMedian;
+            const cityLabel = addQ8SvgElement("text", {
+              x: compactLayout ? 8 : plotLeft - 12,
+              y: compactLayout ? rowTop + 11 : y + 4,
+              "text-anchor": compactLayout ? "start" : "end",
+              class: `q8-city${isShortest ? " q8-highlight" : ""}`
+            });
+            cityLabel.textContent = cityStats.city;
+            const dot = addQ8SvgElement("circle", {
+              cx: x(cityStats.medianDays),
+              cy: y,
+              r: isShortest ? 6 : 5,
+              class: `q8-dot${isShortest ? " shortest" : ""}`
+            });
+            addQ8SvgElement("title", {}, dot).textContent =
+              `${cityStats.city}: ${formatDays(cityStats.medianDays)} median across ${cityStats.sales.toLocaleString("en-US")} sales`;
+            addQ8SvgElement("text", {
+              x: plotRight + 8,
+              y: y + 4,
+              class: `q8-value${isShortest ? " q8-highlight" : ""}`
+            }).textContent = formatDays(cityStats.medianDays);
+          });
+        };
+        [q8Minimum, q8Maximum].forEach((input) => input.addEventListener("input", renderQ8));
+        let q8ResizeFrame;
+        window.addEventListener("resize", () => {
+          window.cancelAnimationFrame(q8ResizeFrame);
+          q8ResizeFrame = window.requestAnimationFrame(renderQ8);
+        }, { passive: true });
+
         const highestMedian = highest.medianPrice;
         q1Prices.forEach(({ city, medianPrice: cityMedian }) => {
           const item = document.createElement("li");
@@ -1567,8 +1741,12 @@
         q7Select.disabled = false;
         q7Answer.hidden = false;
         q7Figure.hidden = false;
+        q8Minimum.disabled = false;
+        q8Maximum.disabled = false;
+        q8Answer.hidden = false;
         renderQ6Chart();
         renderQ7();
+        renderQ8();
       } catch (error) {
         status.textContent = "The sales data could not be loaded.";
         console.error(error);
