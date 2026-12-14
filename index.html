@@ -1432,10 +1432,16 @@
           const plotRight = chartWidth - (compactLayout ? 90 : 84);
           const top = compactLayout ? 28 : 20;
           const rowHeight = compactLayout ? 54 : 32;
-          const chartHeight = top + q7Prices.length * rowHeight + 36;
+          const chartHeight = top + q7Prices.length * rowHeight + 56;
           const maximumPrice = Math.max(...q7Prices.map(({ medianPrice }) => medianPrice));
-          const priceMagnitude = 10 ** Math.floor(Math.log10(maximumPrice));
-          const tickStep = priceMagnitude / 5;
+          const maxTickCount = Math.max(2, Math.floor((plotRight - plotLeft) / 64));
+          const roughTickStep = maximumPrice / maxTickCount;
+          const tickMagnitude = 10 ** Math.floor(Math.log10(roughTickStep));
+          const normalizedTickStep = roughTickStep / tickMagnitude;
+          const tickMultiplier = normalizedTickStep <= 1 ? 1 :
+            normalizedTickStep <= 2 ? 2 :
+              normalizedTickStep <= 5 ? 5 : 10;
+          const tickStep = tickMultiplier * tickMagnitude;
           const axisMaximum = Math.ceil(maximumPrice / tickStep) * tickStep;
           const tickCount = Math.round(axisMaximum / tickStep);
           const x = (price) => plotLeft + (price / axisMaximum) * (plotRight - plotLeft);
@@ -1467,12 +1473,12 @@
               x1: tickX,
               y1: top - 4,
               x2: tickX,
-              y2: chartHeight - 28,
+              y2: chartHeight - 42,
               class: "q7-gridline"
             });
             addQ7SvgElement("text", {
               x: tickX,
-              y: chartHeight - 10,
+              y: chartHeight - 24,
               "text-anchor": tick === 0 ? "start" : tick === tickCount ? "end" : "middle"
             }).textContent = formatAxisPrice(price);
           }
