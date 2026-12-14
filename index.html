@@ -447,11 +447,11 @@
         </h4>
         <div class="q8-controls">
           <div class="q8-control">
-            <label for="q8-minimum">Minimum price</label>
+            <label for="q8-minimum">Minimum price ($)</label>
             <input id="q8-minimum" type="number" min="0" step="1" value="10000" disabled>
           </div>
           <div class="q8-control">
-            <label for="q8-maximum">Maximum price</label>
+            <label for="q8-maximum">Maximum price ($)</label>
             <input id="q8-maximum" type="number" min="0" step="1" value="5000000" disabled>
           </div>
         </div>
@@ -1602,11 +1602,14 @@
             cityLabel.textContent = cityStats.city;
             const daysLabel = document.createElement("strong");
             daysLabel.textContent = formatDays(cityStats.medianDays);
+            const salesLabel = document.createElement("strong");
+            salesLabel.textContent = `${cityStats.sales.toLocaleString("en-US")} ${cityStats.sales === 1 ? "sale" : "sales"}`;
             q8Answer.append(
               cityLabel,
               document.createTextNode(" at "),
               daysLabel,
-              document.createTextNode(` across ${cityStats.sales.toLocaleString("en-US")} ${cityStats.sales === 1 ? "sale" : "sales"}`)
+              document.createTextNode(" across "),
+              salesLabel
             );
           });
           q8Answer.append(document.createTextNode("."));
@@ -1615,7 +1618,7 @@
           const chartWidth = Math.max(280, Math.floor(q8Figure.parentElement.clientWidth));
           const compactLayout = chartWidth < 620;
           const plotLeft = compactLayout ? 10 : 156;
-          const plotRight = chartWidth - 72;
+          const plotRight = chartWidth - 140;
           const top = compactLayout ? 30 : 20;
           const rowHeight = compactLayout ? 46 : 30;
           const chartHeight = top + q8Prices.length * rowHeight + 48;
@@ -1681,7 +1684,8 @@
               x: plotRight + 8,
               y: y + 4,
               class: `q8-value${isShortest ? " q8-highlight" : ""}`
-            }).textContent = formatDays(cityStats.medianDays);
+            }).textContent =
+              `${formatDays(cityStats.medianDays)} · ${cityStats.sales.toLocaleString("en-US")} ${cityStats.sales === 1 ? "sale" : "sales"}`;
           });
         };
         [q8Minimum, q8Maximum].forEach((input) => input.addEventListener("input", renderQ8));
