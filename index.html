@@ -775,6 +775,33 @@
                 </select>
               </div>
               <div class="filter-field">
+                <label for="filter-garage">Garage</label>
+                <select id="filter-garage">
+                  <option value="">Any</option>
+                  <option value="1">Yes</option>
+                  <option value="0">No</option>
+                  <option value="unknown">Unknown</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label for="filter-basement">Basement</label>
+                <select id="filter-basement">
+                  <option value="">Any</option>
+                  <option value="1">Yes</option>
+                  <option value="0">No</option>
+                  <option value="unknown">Unknown</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label for="filter-fireplace">Fireplace</label>
+                <select id="filter-fireplace">
+                  <option value="">Any</option>
+                  <option value="1">Yes</option>
+                  <option value="0">No</option>
+                  <option value="unknown">Unknown</option>
+                </select>
+              </div>
+              <div class="filter-field">
                 <label for="filter-min-price">Minimum price</label>
                 <input id="filter-min-price" type="number" min="0" step="1000" value="10000">
               </div>
@@ -2597,6 +2624,9 @@
         const cityFilter = document.querySelector("#filter-city");
         const yearFilter = document.querySelector("#filter-year");
         const bedroomsFilter = document.querySelector("#filter-beds");
+        const garageFilter = document.querySelector("#filter-garage");
+        const basementFilter = document.querySelector("#filter-basement");
+        const fireplaceFilter = document.querySelector("#filter-fireplace");
         const minimumPriceFilter = document.querySelector("#filter-min-price");
         const maximumPriceFilter = document.querySelector("#filter-max-price");
         const minimumDistanceSlider = document.querySelector("#filter-min-distance-slider");
@@ -2691,7 +2721,73 @@
         appendOptions(yearFilter, years);
         appendOptions(bedroomsFilter, bedrooms);
 
+        const featureFilters = [
+          ["garage", garageFilter, "has_garage"],
+          ["basement", basementFilter, "has_basement"],
+          ["fireplace", fireplaceFilter, "has_fireplace"]
+        ];
+        const restoreFiltersFromAddress = () => {
+          const parameters = new URLSearchParams(window.location.search);
+          const restoreSelect = (select, parameter) => {
+            if (!parameters.has(parameter)) return;
+            const value = parameters.get(parameter);
+            if ([...select.options].some((option) => option.value === value)) {
+              select.value = value;
+            }
+          };
+          const restoreNumber = (input, parameter) => {
+            if (!parameters.has(parameter)) return;
+            const value = parameters.get(parameter);
+            if (value === "" || Number.isFinite(Number(value))) input.value = value;
+          };
+
+          restoreSelect(campusFilter, "campus");
+          restoreSelect(cityFilter, "city");
+          restoreSelect(yearFilter, "year");
+          restoreSelect(bedroomsFilter, "beds");
+          featureFilters.forEach(([parameter, select]) => restoreSelect(select, parameter));
+          restoreNumber(minimumPriceFilter, "minPrice");
+          restoreNumber(maximumPriceFilter, "maxPrice");
+          restoreNumber(minimumDistanceFilter, "minDistance");
+          restoreNumber(maximumDistanceFilter, "maxDistance");
+          if (!syncDistanceRange(minimumDistanceFilter)) {
+            minimumDistanceFilter.value = String(distanceBounds.minimum);
+            maximumDistanceFilter.value = String(distanceBounds.maximum);
+            syncDistanceRange(minimumDistanceFilter);
+          }
+        };
+        restoreFiltersFromAddress();
+
+        const updateAddressFromFilters = () => {
+          const url = new URL(window.location.href);
+          const settings = [
+            ["campus", campusFilter.value, ""],
+            ["city", cityFilter.value, ""],
+            ["year", yearFilter.value, ""],
+            ["beds", bedroomsFilter.value, ""],
+            ...featureFilters.map(([parameter, select]) => [parameter, select.value, ""]),
+            ["minPrice", minimumPriceFilter.value, "10000"],
+            ["maxPrice", maximumPriceFilter.value, "5000000"],
+            ["minDistance", minimumDistanceFilter.value, String(distanceBounds.minimum)],
+            ["maxDistance", maximumDistanceFilter.value, String(distanceBounds.maximum)]
+          ];
+          settings.forEach(([parameter, value, defaultValue]) => {
+            if (value === defaultValue) {
+              url.searchParams.delete(parameter);
+            } else {
+              url.searchParams.set(parameter, value);
+            }
+          });
+          window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+        };
+        const matchesFeature = (sale, select, column) => {
+          if (select.value === "") return true;
+          const value = sale[column].trim();
+          return select.value === "unknown" ? value === "" : value === select.value;
+        };
+
         const renderFilteredStats = () => {
+          updateAddressFromFilters();
           const minimumText = minimumPriceFilter.value.trim();
           const maximumText = maximumPriceFilter.value.trim();
           const minimum = minimumText === "" ? -Infinity : Number(minimumText);
@@ -2743,13 +2839,17 @@
               (campusFilter.value === "" || sale.university === campusFilter.value) &&
               (cityFilter.value === "" || cityKey(sale) === cityFilter.value) &&
               (selectedYear === null || (saleDate !== "" && Number(saleDate.slice(0, 4)) === selectedYear)) &&
-              (selectedBedrooms === null || Number(sale.beds) === selectedBedrooms);
+              (selectedBedrooms === null || Number(sale.beds) === selectedBedrooms) &&
+              featureFilters.every(([, select, column]) => matchesFeature(sale, select, column));
           });
           const activeFilterCount = [
             campusFilter.value !== "",
             cityFilter.value !== "",
             yearFilter.value !== "",
             bedroomsFilter.value !== "",
+            garageFilter.value !== "",
+            basementFilter.value !== "",
+            fireplaceFilter.value !== "",
             minimumText !== "10000",
             maximumText !== "5000000",
             minimumDistance !== distanceBounds.minimum || maximumDistance !== distanceBounds.maximum
@@ -2798,7 +2898,7 @@
             : "No matching sales with positive living area";
         };
 
-        [campusFilter, cityFilter, yearFilter, bedroomsFilter].forEach((control) => {
+        [campusFilter, cityFilter, yearFilter, bedroomsFilter, garageFilter, basementFilter, fireplaceFilter].forEach((control) => {
           control.addEventListener("change", renderFilteredStats);
         });
         [minimumPriceFilter, maximumPriceFilter].forEach((control) => {

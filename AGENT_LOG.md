@@ -69,3 +69,9 @@ Copy this outline for each entry:
   this answer should be about 150 to 300 words"
 - **Agent produced:** Added a CSV-computed explanation under Data Quality and a comparison table showing the median when both dates are present versus the deliberately incorrect zero-fill result. Included computed evidence that date missingness differs by listing status and city.
 - **Checked or changed:** Confirmed the 184-word explanation and table render with 28,028 eligible sales at an 11-day median versus 35,371 zero-filled sales at a 6-day median; verified 7,343 qualifying records lack at least one date and the displayed missingness rates against the CSV. During review, caught and fixed an initial `daysOnMarket` variable shadowing bug before browser verification; checked the rendered page and confirmed no console errors.
+
+## 2026-12-15: Filtering home features and sharing filter views
+
+- **Asked:** "add a filter that filters by garage, basement, or fireplace. Treat blanks as unknown, not as "no": offer Any, Yes, No, and Unknown as choices. Also, make it so that the current filter settings are saved in the page address, so opening a copied link shows the same view."
+- **Agent produced:** Added Any/Yes/No/Unknown selectors for garage, basement and fireplace, with blank data matching only Unknown. Filter settings are encoded in the page query string, restored on page load, and removed when reset to defaults.
+- **Checked or changed:** Compared the displayed counts for all four choices on each feature against independent CSV counts; verified a copied URL restores the selected feature, city and price filters, changing a selector updates the URL, and Reset filters clears it.
