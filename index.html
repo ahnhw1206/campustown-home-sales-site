@@ -311,6 +311,81 @@
     td:last-child, th:last-child { text-align: right; }
     tbody tr + tr { border-top: 1px solid #e6edf3; }
     .status { padding: 1rem; color: #486581; }
+    .filter-panel {
+      margin-top: 1rem;
+      padding: 1.25rem;
+      border: 1px solid #d9e2ec;
+      border-radius: 0.75rem;
+      background: #fff;
+      box-shadow: 0 0.25rem 1rem rgb(16 42 67 / 8%);
+    }
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .filter-controls { min-width: 0; margin: 0; padding: 0; border: 0; }
+    .filter-field { display: grid; gap: 0.35rem; }
+    .filter-field.wide { grid-column: span 2; }
+    .filter-field label { color: #486581; font-weight: 600; }
+    .filter-field select,
+    .filter-field input {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 2.75rem;
+      padding: 0.55rem 0.7rem;
+      border: 1px solid #bcccdc;
+      border-radius: 0.4rem;
+      background: #fff;
+      color: #172033;
+      font: inherit;
+    }
+    .filter-field select:focus-visible,
+    .filter-field input:focus-visible,
+    .filter-reset:focus-visible {
+      outline: 3px solid #1d70b8;
+      outline-offset: 2px;
+    }
+    .filter-note { margin: 0.75rem 0 0; color: #627d98; font-size: 0.9rem; }
+    .filter-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+    .filter-match-count { margin: 0; color: #486581; }
+    .filter-reset {
+      padding: 0.55rem 0.8rem;
+      border: 1px solid #bcccdc;
+      border-radius: 0.4rem;
+      background: #fff;
+      color: #172033;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-reset:hover { background: #f0f4f8; }
+    .filter-error { margin: 0.75rem 0 0; color: #a61b1b; }
+    .filter-error:empty { display: none; }
+    .key-numbers { margin-top: 1rem; }
+    .key-numbers h3 { margin: 0 0 0.6rem; color: #243b53; }
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 1px solid #bcccdc;
+      border-radius: 0.6rem;
+      background: #fff;
+    }
+    .metric {
+      min-width: 0;
+      padding: 1rem;
+    }
+    .metric + .metric { border-left: 1px solid #e6edf3; }
+    .metric-label { display: block; color: #486581; }
+    .metric-value { display: block; margin-top: 0.25rem; color: #102a43; font-size: 1.7rem; }
+    .metric-detail { display: block; margin-top: 0.35rem; color: #627d98; font-size: 0.85rem; }
     .visually-hidden {
       position: absolute;
       width: 1px;
@@ -345,6 +420,17 @@
     @media (max-width: 32rem) {
       body { padding-top: 2rem; }
       th, td { padding: 0.7rem; }
+      .filter-grid { grid-template-columns: 1fr; }
+      .filter-field.wide { grid-column: auto; }
+      .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric:nth-child(odd) { border-left: 0; }
+      .metric:nth-child(n + 3) { border-top: 1px solid #e6edf3; }
+    }
+    @media (min-width: 32.01rem) and (max-width: 48rem) {
+      .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric:nth-child(odd) { border-left: 0; }
+      .metric:nth-child(n + 3) { border-top: 1px solid #e6edf3; }
     }
   </style>
 </head>
@@ -641,6 +727,78 @@
     </section>
     <section id="filters" class="analysis-intro" aria-labelledby="filters-title">
       <h2 id="filters-title">Filters</h2>
+      <div class="filter-panel">
+        <form id="filter-form">
+          <fieldset id="filter-controls" class="filter-controls" disabled>
+            <legend class="visually-hidden">Filter home sales</legend>
+            <div class="filter-grid">
+              <div class="filter-field wide">
+                <label for="filter-campus">Campus area</label>
+                <select id="filter-campus">
+                  <option value="">All campus areas</option>
+                </select>
+              </div>
+              <div class="filter-field wide">
+                <label for="filter-city">City</label>
+                <select id="filter-city">
+                  <option value="">All cities</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label for="filter-year">Year of sale</label>
+                <select id="filter-year">
+                  <option value="">All years</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label for="filter-beds">Bedrooms</label>
+                <select id="filter-beds">
+                  <option value="">Any</option>
+                </select>
+              </div>
+              <div class="filter-field">
+                <label for="filter-min-price">Minimum price</label>
+                <input id="filter-min-price" type="number" min="0" step="1000" value="10000">
+              </div>
+              <div class="filter-field">
+                <label for="filter-max-price">Maximum price</label>
+                <input id="filter-max-price" type="number" min="0" step="1000" value="5000000">
+              </div>
+            </div>
+            <p class="filter-note">The price range defaults to $10,000-$5,000,000, inclusive.</p>
+          </fieldset>
+        </form>
+        <div class="filter-summary">
+          <p id="filter-match-count" class="filter-match-count" aria-live="polite">Loading sales data&hellip;</p>
+          <button id="filter-reset" class="filter-reset" type="button" disabled>Reset filters</button>
+        </div>
+        <p id="filter-error" class="filter-error" role="alert"></p>
+      </div>
+      <div class="key-numbers" aria-live="polite">
+        <h3>Key numbers update with your filters</h3>
+        <div class="metric-grid">
+          <div class="metric">
+            <span class="metric-label">Sales</span>
+            <strong id="metric-sales" class="metric-value">&mdash;</strong>
+            <span id="metric-sales-detail" class="metric-detail">Matching sales</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Median sale price</span>
+            <strong id="metric-price" class="metric-value">&mdash;</strong>
+            <span class="metric-detail">Half sold for less, half for more</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Median days on market</span>
+            <strong id="metric-days" class="metric-value">&mdash;</strong>
+            <span id="metric-days-detail" class="metric-detail">Only sales with both listing and contract dates</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Median price per sq ft</span>
+            <strong id="metric-price-per-sqft" class="metric-value">&mdash;</strong>
+            <span id="metric-price-per-sqft-detail" class="metric-detail">Only sales with positive living area</span>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
   <button class="back-to-top" type="button" aria-label="Back to top" hidden>
@@ -2399,6 +2557,153 @@
         populateQ9Years();
         renderQ9();
         renderQ10();
+
+        const filterForm = document.querySelector("#filter-form");
+        const filterControls = document.querySelector("#filter-controls");
+        const campusFilter = document.querySelector("#filter-campus");
+        const cityFilter = document.querySelector("#filter-city");
+        const yearFilter = document.querySelector("#filter-year");
+        const bedroomsFilter = document.querySelector("#filter-beds");
+        const minimumPriceFilter = document.querySelector("#filter-min-price");
+        const maximumPriceFilter = document.querySelector("#filter-max-price");
+        const filterMatchCount = document.querySelector("#filter-match-count");
+        const filterError = document.querySelector("#filter-error");
+        const resetFilters = document.querySelector("#filter-reset");
+        const metricSales = document.querySelector("#metric-sales");
+        const metricSalesDetail = document.querySelector("#metric-sales-detail");
+        const metricPrice = document.querySelector("#metric-price");
+        const metricDays = document.querySelector("#metric-days");
+        const metricDaysDetail = document.querySelector("#metric-days-detail");
+        const metricPricePerSqft = document.querySelector("#metric-price-per-sqft");
+        const metricPricePerSqftDetail = document.querySelector("#metric-price-per-sqft-detail");
+        const formatInteger = new Intl.NumberFormat("en-US");
+        const formatOneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+        const appendOptions = (select, values, labelForValue = (value) => value) => {
+          values.forEach((value) => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = labelForValue(value);
+            select.append(option);
+          });
+        };
+        const cityKey = (sale) => `${sale.city}, ${sale.state}`;
+        const campuses = [...new Set(sales.map(({ university }) => university))]
+          .sort((a, b) => a.localeCompare(b));
+        const cities = [...new Set(sales.map(cityKey))]
+          .sort((a, b) => a.localeCompare(b));
+        const years = [...new Set(sales
+          .map(({ sale_date }) => sale_date.trim())
+          .filter(Boolean)
+          .map((date) => Number(date.slice(0, 4))))]
+          .sort((a, b) => b - a);
+        const bedrooms = [...new Set(sales
+          .map(({ beds }) => beds.trim())
+          .filter(Boolean)
+          .map(Number)
+          .filter(Number.isFinite))]
+          .sort((a, b) => a - b);
+        appendOptions(campusFilter, campuses);
+        appendOptions(cityFilter, cities);
+        appendOptions(yearFilter, years);
+        appendOptions(bedroomsFilter, bedrooms);
+
+        const renderFilteredStats = () => {
+          const minimumText = minimumPriceFilter.value.trim();
+          const maximumText = maximumPriceFilter.value.trim();
+          const minimum = minimumText === "" ? -Infinity : Number(minimumText);
+          const maximum = maximumText === "" ? Infinity : Number(maximumText);
+          if (Number.isNaN(minimum) || Number.isNaN(maximum) || minimum > maximum) {
+            filterError.textContent = "Enter a valid price range with a minimum no greater than the maximum.";
+            filterMatchCount.textContent = "Adjust the price range to see matching sales.";
+            metricSales.textContent = "\u2014";
+            metricSalesDetail.textContent = "Matching sales";
+            metricPrice.textContent = "\u2014";
+            metricDays.textContent = "\u2014";
+            metricDaysDetail.textContent = "Only sales with both listing and contract dates";
+            metricPricePerSqft.textContent = "\u2014";
+            metricPricePerSqftDetail.textContent = "Only sales with positive living area";
+            return;
+          }
+          filterError.textContent = "";
+
+          const selectedYear = yearFilter.value === "" ? null : Number(yearFilter.value);
+          const selectedBedrooms = bedroomsFilter.value === "" ? null : Number(bedroomsFilter.value);
+          const matchingSales = sales.filter((sale) => {
+            const price = Number(sale.sale_price);
+            const saleDate = sale.sale_date.trim();
+            return price >= minimum &&
+              price <= maximum &&
+              (campusFilter.value === "" || sale.university === campusFilter.value) &&
+              (cityFilter.value === "" || cityKey(sale) === cityFilter.value) &&
+              (selectedYear === null || (saleDate !== "" && Number(saleDate.slice(0, 4)) === selectedYear)) &&
+              (selectedBedrooms === null || Number(sale.beds) === selectedBedrooms);
+          });
+          const activeFilterCount = [
+            campusFilter.value !== "",
+            cityFilter.value !== "",
+            yearFilter.value !== "",
+            bedroomsFilter.value !== "",
+            minimumText !== "10000",
+            maximumText !== "5000000"
+          ].filter(Boolean).length;
+          filterMatchCount.textContent =
+            `${formatInteger.format(matchingSales.length)} of ${formatInteger.format(sales.length)} sales match, with ${activeFilterCount} filter${activeFilterCount === 1 ? "" : "s"} on.`;
+          metricSales.textContent = formatInteger.format(matchingSales.length);
+          metricSalesDetail.textContent = "Matching sales";
+
+          if (matchingSales.length === 0) {
+            metricPrice.textContent = "\u2014";
+            metricDays.textContent = "\u2014";
+            metricDaysDetail.textContent = "No matching sales with both dates";
+            metricPricePerSqft.textContent = "\u2014";
+            metricPricePerSqftDetail.textContent = "No matching sales with positive living area";
+            return;
+          }
+
+          metricPrice.textContent = formatCurrency(median(matchingSales.map(({ sale_price }) => Number(sale_price))));
+          const marketDays = matchingSales.flatMap((sale) => {
+            const listDate = sale.list_date.trim();
+            const contractDate = sale.contract_date.trim();
+            if (!listDate || !contractDate) return [];
+            const days = (
+              Date.parse(`${contractDate}T00:00:00Z`) -
+              Date.parse(`${listDate}T00:00:00Z`)
+            ) / 86400000;
+            return Number.isFinite(days) ? [days] : [];
+          });
+          metricDays.textContent = marketDays.length
+            ? `${formatOneDecimal.format(median(marketDays))} days`
+            : "\u2014";
+          metricDaysDetail.textContent = marketDays.length
+            ? `From ${formatInteger.format(marketDays.length)} sales with both dates`
+            : "No matching sales with both dates";
+
+          const pricesPerSqft = matchingSales.flatMap((sale) => {
+            const livingArea = Number(sale.living_area_sqft);
+            return livingArea > 0 ? [Number(sale.sale_price) / livingArea] : [];
+          });
+          metricPricePerSqft.textContent = pricesPerSqft.length
+            ? formatCurrency(median(pricesPerSqft))
+            : "\u2014";
+          metricPricePerSqftDetail.textContent = pricesPerSqft.length
+            ? `From ${formatInteger.format(pricesPerSqft.length)} sales with positive living area`
+            : "No matching sales with positive living area";
+        };
+
+        [campusFilter, cityFilter, yearFilter, bedroomsFilter].forEach((control) => {
+          control.addEventListener("change", renderFilteredStats);
+        });
+        [minimumPriceFilter, maximumPriceFilter].forEach((control) => {
+          control.addEventListener("input", renderFilteredStats);
+        });
+        filterForm.addEventListener("submit", (event) => event.preventDefault());
+        resetFilters.addEventListener("click", () => {
+          filterForm.reset();
+          renderFilteredStats();
+        });
+        filterControls.disabled = false;
+        resetFilters.disabled = false;
+        renderFilteredStats();
       } catch (error) {
         status.textContent = "The sales data could not be loaded.";
         console.error(error);
