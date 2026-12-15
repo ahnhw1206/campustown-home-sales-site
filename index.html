@@ -322,6 +322,25 @@
       white-space: nowrap;
       border: 0;
     }
+    .back-to-top {
+      position: fixed;
+      right: 1.25rem;
+      bottom: 1.25rem;
+      display: grid;
+      width: 3rem;
+      height: 3rem;
+      place-items: center;
+      border: 1px solid #7a9e9f;
+      border-radius: 50%;
+      background: #245c5b;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 0.25rem 1rem rgb(16 42 67 / 20%);
+    }
+    .back-to-top[hidden] { display: none; }
+    .back-to-top:hover,
+    .back-to-top:focus-visible { background: #163f3e; }
+    .back-to-top:focus-visible { outline: 3px solid #d97706; outline-offset: 3px; }
     footer { margin-top: 2rem; font-size: 0.875rem; color: #627d98; }
     @media (max-width: 32rem) {
       body { padding-top: 2rem; }
@@ -624,6 +643,11 @@
       <h2 id="filters-title">Filters</h2>
     </section>
   </main>
+  <button class="back-to-top" type="button" aria-label="Back to top" hidden>
+    <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24">
+      <path d="M12 19V5m-7 7 7-7 7 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+    </svg>
+  </button>
   <footer>
     <p>
       Data: College-town home sales dataset, version 1.0 (2026). Collected March 2026.
@@ -2380,6 +2404,20 @@
         console.error(error);
       }
     }
+
+    const backToTop = document.querySelector(".back-to-top");
+    const updateBackToTopVisibility = () => {
+      backToTop.hidden = window.scrollY <= 300;
+    };
+
+    window.addEventListener("scroll", updateBackToTopVisibility, { passive: true });
+    backToTop.addEventListener("click", () => {
+      window.scrollTo({
+        top: 0,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+      });
+    });
+    updateBackToTopVisibility();
 
     renderPrices();
   </script>
