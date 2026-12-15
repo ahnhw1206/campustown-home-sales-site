@@ -14,6 +14,7 @@
     }
   </script>
   <style>
+    *, *::before, *::after { box-sizing: border-box; }
     :root {
       color-scheme: light;
       --page: #f5f7fb;
@@ -38,13 +39,15 @@
       --chart-grid: #475569;
     }
     body {
-      max-width: 52rem;
+      width: 100%;
+      max-width: 78rem;
       margin: 0 auto;
       padding: 3rem 1.25rem;
       line-height: 1.5;
       background: var(--page);
       color: var(--text);
     }
+    main, section, article, figure, table { min-width: 0; }
     .intro-panel {
       display: flex;
       align-items: flex-start;
@@ -152,8 +155,8 @@
     .q2-legend-marker { width: 0.65rem; height: 0.65rem; border: 2px solid #334155; border-radius: 50%; }
     .q2-legend-marker.mean { background: #334155; }
     .q2-legend-marker.highest { border-color: #d97706; background: #d97706; }
-    .q2-chart-scroll { overflow-x: auto; }
-    .q2-chart { display: block; width: 100%; min-width: 48rem; height: auto; font-family: Arial, sans-serif; }
+    .q2-chart-scroll { max-width: 100%; }
+    .q2-chart { display: block; width: 100%; height: auto; font-family: Arial, sans-serif; }
     .q2-chart text { fill: #486581; font-size: 12px; }
     .q2-chart .q2-gridline { stroke: #e6edf3; stroke-width: 1; }
     .q2-chart .q2-row-line { stroke: #94a3b8; stroke-width: 2; }
@@ -172,8 +175,8 @@
     .q3-legend-line { width: 1.25rem; border-top: 3px solid #94a3b8; }
     .q3-legend-line.stationary { border-top: 2px dotted #94a3b8; }
     .q3-legend-line.highest { border-color: #d97706; }
-    .q3-chart-scroll { overflow-x: auto; }
-    .q3-chart { display: block; width: 100%; min-width: 48rem; height: auto; font-family: Arial, sans-serif; }
+    .q3-chart-scroll { max-width: 100%; }
+    .q3-chart { display: block; width: 100%; height: auto; font-family: Arial, sans-serif; }
     .q3-chart text { fill: #486581; font-size: 12px; }
     .q3-chart .q3-gridline { stroke: #e6edf3; stroke-width: 1; }
     .q3-chart .q3-line { stroke: #94a3b8; stroke-width: 2; }
@@ -297,8 +300,8 @@
     .q9-note { margin: 0.35rem 0 0; color: #627d98; font-size: 0.9rem; }
     .q9-figure { margin: 1rem 0 0; }
     .q9-figure figcaption { margin-bottom: 0.25rem; color: #486581; font-weight: 600; }
-    .q9-chart-scroll { overflow-x: auto; }
-    .q9-chart { display: block; width: 100%; min-width: 48rem; height: auto; font-family: Arial, sans-serif; }
+    .q9-chart-scroll { max-width: 100%; }
+    .q9-chart { display: block; width: 100%; height: auto; font-family: Arial, sans-serif; }
     .q9-chart text { fill: #486581; font-size: 12px; }
     .q9-chart .q9-gridline { stroke: #e6edf3; stroke-width: 1; }
     .q9-chart .q9-bar { fill: #7a9e9f; }
@@ -313,13 +316,12 @@
     .q10-answer { margin: 0.75rem 0 0; color: #243b53; }
     .q10-figure { margin: 1rem 0 0; }
     .q10-figure figcaption { margin-bottom: 0.25rem; color: #486581; font-weight: 600; }
-    .q10-chart-scroll { overflow-x: auto; }
-    .q10-chart { display: block; width: 100%; min-width: 48rem; height: auto; font-family: Arial, sans-serif; }
+    .q10-chart-scroll { max-width: 100%; }
+    .q10-chart { display: block; width: 100%; height: auto; font-family: Arial, sans-serif; }
     .q10-chart text { fill: #486581; font-size: 12px; }
     .q10-chart .q10-gridline { stroke: #e6edf3; stroke-width: 1; }
     .q10-chart .q10-bar { fill: #7a9e9f; }
-    .data-quality-table { margin-top: 1rem; overflow-x: auto; }
-    .data-quality-table table { min-width: 34rem; }
+    .data-quality-table { margin-top: 1rem; max-width: 100%; }
     .insight1-figure { margin: 1rem 0 0; }
     .insight1-figure figcaption { margin-bottom: 0.25rem; color: #486581; font-weight: 600; }
     .insight1-note { margin: 0.35rem 0 0.75rem; color: #627d98; font-size: 0.9rem; }
@@ -578,6 +580,68 @@
       transition: width 180ms ease;
     }
     .comparison-note { margin: 1rem 0 0 !important; color: #627d98 !important; font-size: 0.85rem; }
+    .results-panel { margin-top: 1.5rem; }
+    .results-panel h3 { margin: 0; color: #243b53; }
+    .results-panel > p { margin: 0.35rem 0 0.75rem; color: #627d98; }
+    .results-table-wrap { max-width: 100%; }
+    #results-table { table-layout: fixed; }
+    #results-table th, #results-table td { overflow-wrap: anywhere; }
+    #results-table th { vertical-align: bottom; }
+    #results-table th:last-child, #results-table td:last-child { text-align: left; }
+    .sort-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+    }
+    .sort-button:focus-visible,
+    .pagination button:focus-visible {
+      outline: 3px solid #1d70b8;
+      outline-offset: 3px;
+    }
+    .sort-indicator { min-width: 0.7em; }
+    .property-address { display: block; font-weight: 700; }
+    .property-id { display: block; color: var(--muted); font-size: 0.8rem; }
+    .pagination {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.9rem 1rem;
+      border-top: 1px solid var(--border);
+    }
+    .pagination p { margin: 0; color: var(--muted); }
+    .pagination-controls { display: flex; gap: 0.5rem; }
+    .pagination button {
+      min-height: 2.5rem;
+      padding: 0.4rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 0.4rem;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+    }
+    .pagination button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .methods-panel {
+      margin-top: 1.5rem;
+      padding: 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      background: var(--surface);
+    }
+    .methods-panel h2 { margin: 0; color: #243b53; }
+    .methods-panel h3 { margin: 1rem 0 0.25rem; color: #243b53; font-size: 1rem; }
+    .methods-panel p { margin: 0; color: var(--muted); }
+    .methods-panel a { overflow-wrap: anywhere; }
     .visually-hidden {
       position: absolute;
       width: 1px;
@@ -663,6 +727,14 @@
       color: #e5edf7;
     }
     :root[data-theme="dark"] .location-panel { border-color: var(--border); background: var(--surface); }
+    :root[data-theme="dark"] .results-panel h3,
+    :root[data-theme="dark"] .methods-panel h2,
+    :root[data-theme="dark"] .methods-panel h3 { color: #e5edf7; }
+    :root[data-theme="dark"] .results-panel > p,
+    :root[data-theme="dark"] .property-id { color: #b1c0d0; }
+    :root[data-theme="dark"] .methods-panel { border-color: var(--border); background: var(--surface); }
+    :root[data-theme="dark"] .pagination { border-color: var(--border); }
+    :root[data-theme="dark"] .pagination button { border-color: #64748b; background: #243247; color: #e5edf7; }
     :root[data-theme="dark"] .sales-map { background: #172235; }
     :root[data-theme="dark"] .sales-map .map-land { fill: #293849; stroke: #607286; }
     :root[data-theme="dark"] .sales-map .map-graticule { stroke: #475569; }
@@ -676,15 +748,44 @@
       .locations-layout { grid-template-columns: 1fr; }
     }
     @media (max-width: 32rem) {
-      body { padding-top: 2rem; }
+      body { padding: 2rem 0.75rem; }
       .intro-panel { flex-direction: column; }
       th, td { padding: 0.7rem; }
       .filter-grid { grid-template-columns: 1fr; }
       .filter-field.wide { grid-column: auto; }
+      .q9-controls, .q10-controls { display: grid; grid-template-columns: minmax(0, 1fr); }
+      .q9-control, .q10-control { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; width: 100%; }
+      .q9-control select, .q10-control select, .q10-control input { box-sizing: border-box; min-width: 0; max-width: 100%; width: 100%; }
       .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .metric:nth-child(odd) { border-left: 0; }
       .metric:nth-child(n + 3) { border-top: 1px solid #e6edf3; }
       .comparison-controls { grid-template-columns: 1fr; }
+      .comparison-results { grid-template-columns: 1fr; }
+      #results-table[hidden] { display: none; }
+      #results-table, #results-table tbody, #results-table tr, #results-table td { display: block; width: 100%; }
+      #results-table thead { display: block; }
+      #results-table thead tr { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.75rem; }
+      #results-table th { display: block; padding: 0; border: 0; background: transparent; }
+      #results-table .sort-button { padding: 0.3rem 0.45rem; border: 1px solid var(--border); border-radius: 0.35rem; background: var(--surface); color: var(--text); font-size: 0.82rem; }
+      #price-table, #price-table tbody, #price-table tr, #price-table td { display: block; width: 100%; }
+      #price-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+      #price-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem 0.75rem; padding: 0.75rem 1rem; border-top: 1px solid var(--border); }
+      #price-table tbody td { padding: 0; text-align: left !important; }
+      #price-table tbody td:first-child { display: none; }
+      #price-table tbody td:nth-child(2) { grid-column: 1 / -1; font-weight: 700; }
+      #price-table tbody td:nth-child(n + 3)::before { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+      #price-table tbody td:nth-child(3)::before { content: "Median sale price"; }
+      #price-table tbody td:nth-child(4)::before { content: "Sales included"; }
+      svg[class*="-chart"] text { font-size: 20px !important; }
+      #results-table tbody tr { padding: 0.75rem 1rem; border-top: 1px solid var(--border); }
+      #results-table tbody tr:first-child { border-top: 0; }
+      #results-table td { display: grid; grid-template-columns: minmax(6rem, 0.8fr) minmax(0, 1.2fr); gap: 0.5rem; padding: 0.25rem 0; text-align: left !important; }
+      #results-table td::before { content: attr(data-label); color: var(--muted); font-weight: 600; }
+      #results-table td:first-child { display: block; padding-bottom: 0.5rem; }
+      #results-table td:first-child::before { content: none; }
+      .pagination { align-items: flex-start; }
+      .pagination-controls { width: 100%; }
+      .pagination button { flex: 1; }
     }
     @media (min-width: 32.01rem) and (max-width: 48rem) {
       .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -710,14 +811,16 @@
       <a href="#analysis-title">The Analysis</a>
       <a href="#insights-title">Insights</a>
       <a href="#filters-title">Filters</a>
+      <a href="#results-title">Results</a>
+      <a href="#methods-title">Data &amp; methods</a>
     </nav>
     <p id="summary" class="summary" hidden>
       <strong id="city-count"></strong> cities &middot;
       <strong id="sales-count"></strong> qualifying sales
     </p>
     <p class="price-rule">
-      Price Rule: Sales under $100,000 are excluded. The median for each city is calculated
-      from the remaining sale prices.
+      Price rule: The default analysis includes sale prices from $10,000 to $5,000,000,
+      inclusive. Use the filters to adjust this range.
     </p>
     <section class="card" aria-live="polite">
       <p id="status" class="status">Loading sales data&hellip;</p>
@@ -1178,6 +1281,44 @@
           <p class="comparison-note">Comparison includes the other filters but ignores the campus and city filters. Days on market uses sales with both listing and contract dates; price per sq ft uses sales with positive living area.</p>
         </section>
       </div>
+      <section class="location-panel results-panel" aria-labelledby="results-title">
+        <h3 id="results-title">Matching sales</h3>
+        <p>Click a column heading to sort. Each row is a distinct sale; use the page controls to browse matching results.</p>
+        <div class="results-table-wrap">
+          <table id="results-table" hidden>
+            <caption class="visually-hidden">Home sales matching the current filters</caption>
+            <thead>
+              <tr>
+                <th scope="col" aria-sort="ascending"><button class="sort-button" type="button" data-sort="property">Property <span class="sort-indicator" aria-hidden="true">↑</span></button></th>
+                <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="city">City <span class="sort-indicator" aria-hidden="true"></span></button></th>
+                <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="university">Campus area <span class="sort-indicator" aria-hidden="true"></span></button></th>
+                <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="sale_date">Sale date <span class="sort-indicator" aria-hidden="true"></span></button></th>
+                <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="sale_price">Sale price <span class="sort-indicator" aria-hidden="true"></span></button></th>
+                <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="days_on_market">Days on market <span class="sort-indicator" aria-hidden="true"></span></button></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div class="pagination">
+            <p id="results-page-status" aria-live="polite">Loading sales data&hellip;</p>
+            <div class="pagination-controls">
+              <button id="results-previous" type="button" disabled>Previous</button>
+              <button id="results-next" type="button" disabled>Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+    <section class="methods-panel" aria-labelledby="methods-title">
+      <h2 id="methods-title">Data &amp; methods</h2>
+      <h3>Price rule</h3>
+      <p>By default, the results and filter-based measures include sales with a sale price from $10,000 through $5,000,000, inclusive. This is an analysis range, not a claim that prices outside it are necessarily wrong. Analyses that explicitly compare all rows use the full dataset.</p>
+      <h3>Days on market</h3>
+      <p>Days on market is the number of calendar days from <code>list_date</code> to <code>contract_date</code> (contract date minus list date), not the closing date. A same-day contract is 0 days.</p>
+      <h3>Missing values</h3>
+      <p>For each measure, rows missing a required value are excluded from that measure only; a blank date is never treated as 0. The results table displays “Not reported” when either listing or contract date is missing. A dash in a summary means there are no eligible values to calculate.</p>
+      <h3>Dataset and citation</h3>
+      <p>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026. Values are as reported by the collection source, not verified against county records. See the <a href="docs/data_description_sheet.md">data description sheet</a> for coverage, field definitions, and limitations.</p>
     </section>
   </main>
   <button class="back-to-top" type="button" aria-label="Back to top" hidden>
@@ -1251,6 +1392,17 @@
         currency: "USD",
         maximumFractionDigits: 0
       }).format(value);
+    }
+
+    function daysOnMarket(sale) {
+      const listDate = sale.list_date.trim();
+      const contractDate = sale.contract_date.trim();
+      if (!listDate || !contractDate) return null;
+      const days = (
+        Date.parse(`${contractDate}T00:00:00Z`) -
+        Date.parse(`${listDate}T00:00:00Z`)
+      ) / 86400000;
+      return Number.isFinite(days) ? days : null;
     }
 
     async function renderPrices() {
@@ -1330,7 +1482,7 @@
             if (!q2ByCity.has(key)) q2ByCity.set(key, []);
             q2ByCity.get(key).push(price);
           }
-          if (Number.isFinite(price) && price >= 100000) {
+          if (Number.isFinite(price) && price >= 10000 && price <= 5000000) {
             if (!byCity.has(key)) byCity.set(key, []);
             byCity.get(key).push(price);
           }
@@ -1535,6 +1687,8 @@
           const cityCell = document.createElement("td");
           const priceCell = document.createElement("td");
           const salesCell = document.createElement("td");
+          priceCell.dataset.label = "Median sale price";
+          salesCell.dataset.label = "Sales included";
           rankCell.textContent = index + 1;
           cityCell.textContent = city;
           priceCell.textContent = formatCurrency(medianPrice);
@@ -2962,6 +3116,12 @@
         const metricDaysDetail = document.querySelector("#metric-days-detail");
         const metricPricePerSqft = document.querySelector("#metric-price-per-sqft");
         const metricPricePerSqftDetail = document.querySelector("#metric-price-per-sqft-detail");
+        const resultsTable = document.querySelector("#results-table");
+        const resultsTableBody = resultsTable.querySelector("tbody");
+        const resultsPageStatus = document.querySelector("#results-page-status");
+        const resultsPrevious = document.querySelector("#results-previous");
+        const resultsNext = document.querySelector("#results-next");
+        const resultsSortButtons = [...resultsTable.querySelectorAll("[data-sort]")];
         const formatInteger = new Intl.NumberFormat("en-US");
         const formatOneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
         const distanceBounds = sales.reduce((bounds, sale) => {
@@ -3020,6 +3180,113 @@
           });
         };
         const cityKey = (sale) => `${sale.city}, ${sale.state}`;
+        const resultsPageSize = 20;
+        let resultsPage = 1;
+        let resultsSortKey = "property";
+        let resultsSortDirection = 1;
+        let currentResults = [];
+        const renderResultsTable = (matchingSales) => {
+          currentResults = matchingSales;
+          const valueForSort = (sale) => {
+            if (resultsSortKey === "property") return sale.address_street.trim();
+            if (resultsSortKey === "city") return cityKey(sale);
+            if (resultsSortKey === "university") return sale.university;
+            if (resultsSortKey === "sale_date") return sale.sale_date.trim() || null;
+            if (resultsSortKey === "sale_price") return Number(sale.sale_price);
+            return daysOnMarket(sale);
+          };
+          const sortedSales = [...matchingSales].sort((a, b) => {
+            const aValue = valueForSort(a);
+            const bValue = valueForSort(b);
+            if (aValue === null) return bValue === null ? 0 : 1;
+            if (bValue === null) return -1;
+            const comparison = typeof aValue === "string"
+              ? aValue.localeCompare(bValue, "en", { numeric: true, sensitivity: "base" })
+              : aValue - bValue;
+            return comparison * resultsSortDirection ||
+              a.listing_id.localeCompare(b.listing_id, "en", { numeric: true });
+          });
+          const pageCount = Math.ceil(sortedSales.length / resultsPageSize);
+          resultsPage = Math.min(resultsPage, Math.max(pageCount, 1));
+          const startIndex = (resultsPage - 1) * resultsPageSize;
+          const pageSales = sortedSales.slice(startIndex, startIndex + resultsPageSize);
+          const rows = document.createDocumentFragment();
+          pageSales.forEach((sale) => {
+            const row = document.createElement("tr");
+            const property = document.createElement("td");
+            property.dataset.label = "Property";
+            const address = document.createElement("span");
+            address.className = "property-address";
+            address.textContent = sale.address_street || "Address not reported";
+            const listingId = document.createElement("span");
+            listingId.className = "property-id";
+            listingId.textContent = `Listing ${sale.listing_id}`;
+            property.append(address, listingId);
+
+            const marketDays = daysOnMarket(sale);
+            const values = [
+              ["City", cityKey(sale)],
+              ["Campus area", sale.university],
+              ["Sale date", sale.sale_date.trim() || "Not reported"],
+              ["Sale price", Number.isFinite(Number(sale.sale_price))
+                ? formatCurrency(Number(sale.sale_price)) : "Not reported"],
+              ["Days on market", marketDays === null ? "Not reported" : `${marketDays} days`]
+            ];
+            row.append(property);
+            values.forEach(([label, value]) => {
+              const cell = document.createElement("td");
+              cell.dataset.label = label;
+              cell.textContent = value;
+              row.append(cell);
+            });
+            rows.append(row);
+          });
+          if (!pageSales.length) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 6;
+            cell.textContent = "No sales match the current filters.";
+            row.append(cell);
+            rows.append(row);
+          }
+          resultsTableBody.replaceChildren(rows);
+          resultsTable.hidden = false;
+          resultsPageStatus.textContent = sortedSales.length
+            ? `Showing ${formatInteger.format(startIndex + 1)}–${formatInteger.format(Math.min(startIndex + resultsPageSize, sortedSales.length))} of ${formatInteger.format(sortedSales.length)} matching sales · Page ${resultsPage} of ${pageCount}`
+            : "No matching sales.";
+          resultsPrevious.disabled = resultsPage <= 1;
+          resultsNext.disabled = resultsPage >= pageCount;
+          resultsSortButtons.forEach((button) => {
+            const active = button.dataset.sort === resultsSortKey;
+            const heading = button.closest("th");
+            heading.setAttribute("aria-sort", active
+              ? (resultsSortDirection === 1 ? "ascending" : "descending")
+              : "none");
+            button.querySelector(".sort-indicator").textContent = active
+              ? (resultsSortDirection === 1 ? "↑" : "↓")
+              : "";
+          });
+        };
+        resultsSortButtons.forEach((button) => {
+          button.addEventListener("click", () => {
+            if (button.dataset.sort === resultsSortKey) {
+              resultsSortDirection *= -1;
+            } else {
+              resultsSortKey = button.dataset.sort;
+              resultsSortDirection = ["sale_date", "sale_price", "days_on_market"].includes(resultsSortKey) ? -1 : 1;
+            }
+            resultsPage = 1;
+            renderResultsTable(currentResults);
+          });
+        });
+        resultsPrevious.addEventListener("click", () => {
+          resultsPage -= 1;
+          renderResultsTable(currentResults);
+        });
+        resultsNext.addEventListener("click", () => {
+          resultsPage += 1;
+          renderResultsTable(currentResults);
+        });
         const campuses = [...new Set(sales.map(({ university }) => university))]
           .sort((a, b) => a.localeCompare(b));
         const cities = [...new Set(sales.map(cityKey))]
@@ -3351,6 +3618,7 @@
             metricDaysDetail.textContent = "Only sales with both listing and contract dates";
             metricPricePerSqft.textContent = "\u2014";
             metricPricePerSqftDetail.textContent = "Only sales with positive living area";
+            renderResultsTable([]);
             clearLocationViews();
             return;
           }
@@ -3368,6 +3636,7 @@
             metricDaysDetail.textContent = "Only sales with both listing and contract dates";
             metricPricePerSqft.textContent = "\u2014";
             metricPricePerSqftDetail.textContent = "Only sales with positive living area";
+            renderResultsTable([]);
             clearLocationViews();
             return;
           }
@@ -3391,6 +3660,8 @@
             (campusFilter.value === "" || sale.university === campusFilter.value) &&
             (cityFilter.value === "" || cityKey(sale) === cityFilter.value)
           );
+          resultsPage = 1;
+          renderResultsTable(matchingSales);
           comparisonSales = filteredByOtherFilters;
           renderCityMap(matchingSales);
           renderComparison(comparisonSales);
