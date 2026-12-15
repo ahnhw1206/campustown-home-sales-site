@@ -761,6 +761,50 @@
       background: var(--background);
       color: var(--foreground);
     }
+    .section-nav-group { display: grid; gap: 0.35rem; }
+    .question-nav { display: grid; gap: 0.2rem; margin: 0.1rem 0 0.4rem; padding-left: 0.75rem; }
+    .question-nav a { padding: 0.3rem 0.6rem; font-size: 0.875rem; }
+    @media (min-width: 64.01rem) {
+      body { padding-left: 14rem; }
+      .section-nav {
+        position: fixed;
+        top: 1rem;
+        left: max(1rem, calc((100vw - 88rem) / 2 + 1rem));
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        width: 11rem;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
+        margin: 0;
+        padding: 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--card);
+        box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
+      }
+      .section-nav a { display: block; }
+    }
+    @media (max-width: 64rem) {
+      body { padding-top: 8rem; }
+      .section-nav {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 1000;
+        max-height: 7rem;
+        overflow-y: auto;
+        justify-content: center;
+        margin: 0;
+        padding: 0.5rem;
+        border-bottom: 1px solid var(--border);
+        background: var(--card);
+      }
+      .section-nav-group { display: flex; flex-wrap: wrap; align-items: center; }
+      .question-nav { display: flex; flex-wrap: wrap; margin: 0; padding: 0; }
+      .section-nav a, .question-nav a { padding: 0.3rem 0.5rem; font-size: 0.8rem; }
+    }
     button, input, select { font: inherit; }
     :where(a, button, input, select, [tabindex]):focus-visible {
       outline: 2px solid var(--ring);
@@ -915,8 +959,9 @@
     .q10-chart .q10-bar { fill: #71717a; background-color: #71717a; }
     .q2-chart .q2-row-line, .q3-chart .q3-line,
     .q5-chart .q5-whisker { stroke: #a1a1aa; }
-    .q2-chart .q2-mean, .q2-chart .q2-median,
+    .q2-chart .q2-mean,
     .q3-chart .q3-point, .q5-chart .q5-median { fill: #52525b; stroke: #52525b; }
+    .q2-chart .q2-median { fill: var(--card); stroke: #52525b; }
     .q4-track { background: linear-gradient(to right, transparent calc(50% - 1px), var(--ring) 50%, transparent calc(50% + 1px)); }
     .q2-chart .q2-highest-line, .q3-chart line.q3-highest,
     .bar-chart li.highest .bar-fill,
@@ -1188,14 +1233,14 @@
     :root[data-theme="dark"] svg[class*="-chart"] text { fill: var(--chart-text) !important; }
     :root[data-theme="dark"] svg[class*="-chart"] [class*="gridline"] { stroke: var(--chart-grid) !important; }
     @media (max-width: 48rem) {
-      body { padding: 1.25rem 1rem; }
+      body { padding: 8rem 1rem 1.25rem; }
       .question-anchor { padding: 1rem; }
       .distance-range-control { grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr); }
       .distance-range-control input[type="number"] { grid-column: 2; }
       .q2-chart-scroll, .q3-chart-scroll, .q9-chart-scroll, .q10-chart-scroll { padding-bottom: 0.35rem; }
     }
     @media (max-width: 32rem) {
-      body { padding: 1rem 0.75rem; }
+      body { padding: 8rem 0.75rem 1rem; }
       .intro-panel { gap: 1rem; }
       .theme-toggle { align-self: flex-start; }
       .question-anchor { padding: 0.9rem; }
@@ -1219,11 +1264,25 @@
       <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
     </div>
     <nav class="section-nav" aria-label="Page sections">
-      <a href="#analysis-title">The Analysis</a>
+      <div class="section-nav-group">
+        <a href="#analysis-title">The Analysis</a>
+        <nav class="question-nav" aria-label="Analysis questions">
+          <a href="#q1">Q1</a>
+          <a href="#q2">Q2</a>
+          <a href="#q3">Q3</a>
+          <a href="#q4">Q4</a>
+          <a href="#q5">Q5</a>
+          <a href="#q6">Q6</a>
+          <a href="#q7">Q7</a>
+          <a href="#q8">Q8</a>
+          <a href="#q9">Q9</a>
+          <a href="#q10">Q10</a>
+        </nav>
+      </div>
       <a href="#insights-title">Insights</a>
       <a href="#filters-title">Filters</a>
       <a href="#results-title">Results</a>
-      <a href="#methods-title">Data &amp; methods</a>
+      <a href="#methods-title">Data &amp; Methods</a>
     </nav>
     <p id="summary" class="summary" hidden>
       <strong id="city-count"></strong> cities &middot;
@@ -1261,18 +1320,6 @@
         sales, with listing ID as the key. If results tie, all tied cities or campus areas are
         reported.
       </p>
-      <nav class="question-nav" aria-label="Jump to a question">
-        <a href="#q1">Q1</a>
-        <a href="#q2">Q2</a>
-        <a href="#q3">Q3</a>
-        <a href="#q4">Q4</a>
-        <a href="#q5">Q5</a>
-        <a href="#q6">Q6</a>
-        <a href="#q7">Q7</a>
-        <a href="#q8">Q8</a>
-        <a href="#q9">Q9</a>
-        <a href="#q10">Q10</a>
-      </nav>
       <section id="q1" class="question-anchor" aria-labelledby="q1-title">
         <h4 id="q1-title" class="question-heading">
           <span>Q1</span>
