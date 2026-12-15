@@ -23,6 +23,26 @@
       border-radius: 0.75rem;
       background: #b8f2e6;
     }
+    .section-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+    .section-nav a {
+      display: inline-block;
+      padding: 0.45rem 0.75rem;
+      border: 1px solid #7a9e9f;
+      border-radius: 0.35rem;
+      background: #fff;
+      color: #245c5b;
+      text-decoration: none;
+    }
+    .section-nav a:hover,
+    .section-nav a:focus-visible {
+      background: #e6f8f4;
+      text-decoration: underline;
+    }
     h1 { margin: 0 0 0.5rem; color: #102a43; }
     .intro { max-width: 42rem; margin: 0; color: #245c5b; }
     .summary { margin: 1rem 0 0; color: #245c5b; }
@@ -49,6 +69,7 @@
       box-shadow: 0 0.25rem 1rem rgb(16 42 67 / 8%);
     }
     .analysis-intro { margin-top: 2rem; }
+    #analysis-title, #insights-title, #filters-title { scroll-margin-top: 1rem; }
     .analysis-intro h2 {
       display: inline-block;
       margin: 0;
@@ -317,6 +338,11 @@
         median sale price, highest to lowest
       </p>
     </div>
+    <nav class="section-nav" aria-label="Page sections">
+      <a href="#analysis-title">The Analysis</a>
+      <a href="#insights-title">Insights</a>
+      <a href="#filters-title">Filters</a>
+    </nav>
     <p id="summary" class="summary" hidden>
       <strong id="city-count"></strong> cities &middot;
       <strong id="sales-count"></strong> qualifying sales
@@ -593,6 +619,9 @@
         </h4>
         <p>Using a coding agent to perform analyses was very different from doing them myself with pandas or SQL. As much as I enjoyed learning about the process and analysis method, I feel like I still prefer the agent to perform the analyses. Mostly because using the agent made the process so much easier and faster. For all of the tables, charts, and interactive parts of the project, the agent was able to complete them accurately in minutes, whereas if I had to code all of the charts and tables, it wouldn’t be as effective and it might be inaccurate. Even if the agent made a mistake or produced something I didn’t like, I could tell it to fix it and make it the way I actually wanted it to look. For example, there were times where the agent didn’t include a legend for the charts or the labels were overlapping each other to the point where it looked like black bar. I could simply correct this by telling it to insert a legend and add some space between the labels so they aren’t overlapping each other.</p>
       </section>
+    </section>
+    <section id="filters" class="analysis-intro" aria-labelledby="filters-title">
+      <h2 id="filters-title">Filters</h2>
     </section>
   </main>
   <footer>
