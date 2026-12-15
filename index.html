@@ -254,6 +254,17 @@
     .q10-chart .q10-bar { fill: #7a9e9f; }
     .data-quality-table { margin-top: 1rem; overflow-x: auto; }
     .data-quality-table table { min-width: 34rem; }
+    .insight1-figure { margin: 1rem 0 0; }
+    .insight1-figure figcaption { margin-bottom: 0.25rem; color: #486581; font-weight: 600; }
+    .insight1-note { margin: 0.35rem 0 0.75rem; color: #627d98; font-size: 0.9rem; }
+    .insight1-chart { display: block; width: 100%; height: auto; font-family: Arial, sans-serif; }
+    .insight1-chart text { fill: #486581; font-size: 12px; }
+    .insight1-chart .insight1-gridline { stroke: #e6edf3; stroke-width: 1; }
+    .insight1-chart .insight1-axis { stroke: #94a3b8; stroke-width: 1.5; }
+    .insight1-chart .insight1-dot.correct { fill: #2563eb; stroke: #1d4ed8; stroke-width: 2; }
+    .insight1-chart .insight1-dot.zero-fill { fill: #c62828; stroke: #991b1b; stroke-width: 2; }
+    .insight1-chart .insight1-label.correct { fill: #1d4ed8; font-weight: 700; }
+    .insight1-chart .insight1-label.zero-fill { fill: #991b1b; font-weight: 700; }
     .bar-chart { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
     .bar-chart li {
       display: grid;
@@ -553,9 +564,14 @@
       <section id="insight1" class="question-anchor" aria-labelledby="insight1-title">
         <h4 id="insight1-title" class="question-heading">
           <span>1</span>
-          <span>Data Quality</span>
+          <span>Days on market needs both dates, a blank is not zero, and the blanks are not random.</span>
         </h4>
         <p id="insight1-answer" class="q1-answer"></p>
+        <figure id="insight1-figure" class="insight1-figure">
+          <figcaption>Median days on market by missing-date rule</figcaption>
+          <p class="insight1-note">Sales priced from $10,000 to $5,000,000, inclusive.</p>
+          <svg id="insight1-chart" class="insight1-chart" role="img"></svg>
+        </figure>
         <div class="data-quality-table" role="region" aria-label="Days-on-market median comparison" tabindex="0">
           <table id="insight1-table">
             <caption class="visually-hidden">Effect of missing-date handling on median days on market</caption>
@@ -828,6 +844,91 @@
             row.append(cell);
           });
           insight1TableBody.append(row);
+        });
+
+        const insight1Chart = document.querySelector("#insight1-chart");
+        const insight1Description = document.createElementNS("http://www.w3.org/2000/svg", "desc");
+        insight1Description.textContent =
+          `Dot chart comparing median days on market. The correct rule, using sales with both dates, is ${correctMedian} days. Treating missing durations as zero is ${zeroFilledMedian} days.`;
+        insight1Chart.replaceChildren(insight1Description);
+        insight1Chart.setAttribute("viewBox", "0 0 720 190");
+        insight1Chart.setAttribute("aria-label",
+          `Median days on market: both dates recorded, ${correctMedian} days; missing duration filled with zero, ${zeroFilledMedian} days`);
+
+        const addInsight1SvgElement = (tag, attributes) => {
+          const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+          Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
+          insight1Chart.append(element);
+          return element;
+        };
+        const insight1Left = 270;
+        const insight1Right = 680;
+        const insight1Max = 12;
+        const insight1X = (value) => insight1Left + (value / insight1Max) * (insight1Right - insight1Left);
+        const insight1AxisY = 132;
+
+        for (let tick = 0; tick <= insight1Max; tick += 2) {
+          const x = insight1X(tick);
+          addInsight1SvgElement("line", {
+            x1: x,
+            y1: 28,
+            x2: x,
+            y2: insight1AxisY,
+            class: "insight1-gridline"
+          });
+          addInsight1SvgElement("text", {
+            x,
+            y: 154,
+            "text-anchor": "middle"
+          }).textContent = `${tick}`;
+        }
+        addInsight1SvgElement("line", {
+          x1: insight1Left,
+          y1: insight1AxisY,
+          x2: insight1Right,
+          y2: insight1AxisY,
+          class: "insight1-axis"
+        });
+        addInsight1SvgElement("text", {
+          x: 475,
+          y: 178,
+          "text-anchor": "middle"
+        }).textContent = "Median days on market";
+
+        [
+          {
+            label: "Both dates recorded",
+            value: correctMedian,
+            y: 72,
+            className: "correct"
+          },
+          {
+            label: "Missing duration filled with 0",
+            value: zeroFilledMedian,
+            y: 112,
+            className: "zero-fill"
+          }
+        ].forEach((point) => {
+          addInsight1SvgElement("text", {
+            x: 250,
+            y: point.y + 4,
+            "text-anchor": "end",
+            class: `insight1-label ${point.className}`
+          }).textContent = point.label;
+          const dot = addInsight1SvgElement("circle", {
+            cx: insight1X(point.value),
+            cy: point.y,
+            r: 8,
+            class: `insight1-dot ${point.className}`
+          });
+          const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+          title.textContent = `${point.label}: ${point.value} days`;
+          dot.append(title);
+          addInsight1SvgElement("text", {
+            x: insight1X(point.value) + 14,
+            y: point.y + 4,
+            class: `insight1-label ${point.className}`
+          }).textContent = `${point.value} days`;
         });
 
         const overviewPrices = [...byCity.entries()]
