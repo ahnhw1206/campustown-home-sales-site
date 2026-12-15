@@ -59,3 +59,13 @@ Copy this outline for each entry:
 - **Asked:** `Q9 is "For a chosen city and year, how many sales were recorded in each month?". add a "City" and "Year" area and allow the user to select the city and year based on the data. the answer to the question: for a selected city and year, how many sales were recorded in each month, January to December? Use all rows with a sale date. Identify the month with the most sales, should update based on the city and year the user chooses. add a column chart and title it "Sales recorded each month in (the city user selected), (the year user selected). subtitle it "All rows with a sale date, by month of sale. No price rule. Busiest month highlighted."`
 - **Agent produced:** Added city and year selectors based on dated sales, a live answer with January-to-December counts and the busiest month, and a column chart that updates and highlights the busiest month.
 - **Checked or changed:** Confirmed the CSV has 35,436 rows with a sale date across 18 cities. Independently checked Gainesville, FL in 2025 against all monthly counts (121, 114, 148, 200, 211, 223, 169, 145, 158, 146, 115, 168) and its busiest month, June. Tested the changing selectors and chart in a browser and confirmed no console errors.
+
+## 2026-12-15: Explaining missing days-on-market dates
+
+- **Asked:** "Pick one data-quality problem from the "Five things that will bite youLinks to an external site." section of the data description sheet (docs/data_description_sheet.mdLinks to an external site.). Explain how you handled the problem and how it changed your analysis results, if it did. Show the effect with numbers, for example a median, a mean, or a ranking before and after your rule, and include at least one chart or table.
+
+  for this, use the first problem, which is "Days on market needs both dates, a blank is not zero, and the blanks are not random."
+
+  this answer should be about 150 to 300 words"
+- **Agent produced:** Added a CSV-computed explanation under Data Quality and a comparison table showing the median when both dates are present versus the deliberately incorrect zero-fill result. Included computed evidence that date missingness differs by listing status and city.
+- **Checked or changed:** Confirmed the 184-word explanation and table render with 28,028 eligible sales at an 11-day median versus 35,371 zero-filled sales at a 6-day median; verified 7,343 qualifying records lack at least one date and the displayed missingness rates against the CSV. During review, caught and fixed an initial `daysOnMarket` variable shadowing bug before browser verification; checked the rendered page and confirmed no console errors.

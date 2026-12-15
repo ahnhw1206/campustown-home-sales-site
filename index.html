@@ -252,6 +252,8 @@
     .q10-chart text { fill: #486581; font-size: 12px; }
     .q10-chart .q10-gridline { stroke: #e6edf3; stroke-width: 1; }
     .q10-chart .q10-bar { fill: #7a9e9f; }
+    .data-quality-table { margin-top: 1rem; overflow-x: auto; }
+    .data-quality-table table { min-width: 34rem; }
     .bar-chart { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
     .bar-chart li {
       display: grid;
@@ -553,6 +555,20 @@
           <span>1</span>
           <span>Data Quality</span>
         </h4>
+        <p id="insight1-answer" class="q1-answer"></p>
+        <div class="data-quality-table" role="region" aria-label="Days-on-market median comparison" tabindex="0">
+          <table id="insight1-table">
+            <caption class="visually-hidden">Effect of missing-date handling on median days on market</caption>
+            <thead>
+              <tr>
+                <th scope="col">Calculation</th>
+                <th scope="col">Sales included</th>
+                <th scope="col">Median days on market</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
       </section>
       <section id="insight2" class="question-anchor" aria-labelledby="insight2-title">
         <h4 id="insight2-title" class="question-heading">
@@ -653,10 +669,23 @@
         const q8ByCity = new Map();
         const q9ByCityYear = new Map();
         const q10ByCampus = new Map();
+        const qDataQuality = {
+          eligibleSales: 0,
+          missingAnyDate: 0,
+          observedDays: [],
+          zeroFilledDays: [],
+          byCity: new Map(),
+          newBuildByListingStatus: {
+            listed: { total: 0, recentBuilds: 0 },
+            unlisted: { total: 0, recentBuilds: 0 }
+          }
+        };
 
         sales.forEach((sale) => {
           const price = Number(sale.sale_price);
           const key = `${sale.city}, ${sale.state}`;
+          const hasListDate = Boolean(sale.list_date.trim());
+          const hasContractDate = Boolean(sale.contract_date.trim());
           if (!q10ByCampus.has(sale.university)) q10ByCampus.set(sale.university, []);
           q10ByCampus.get(sale.university).push({
             price,
@@ -675,10 +704,11 @@
             if (!years.has(saleYear)) years.set(saleYear, Array(12).fill(0));
             years.get(saleYear)[saleMonth - 1] += 1;
           }
-          if (Number.isFinite(price) && sale.list_date && sale.contract_date) {
-            const listDate = Date.parse(`${sale.list_date}T00:00:00Z`);
-            const contractDate = Date.parse(`${sale.contract_date}T00:00:00Z`);
-            const daysOnMarket = (contractDate - listDate) / 86400000;
+          let daysOnMarket = NaN;
+          if (Number.isFinite(price) && hasListDate && hasContractDate) {
+            const listDate = Date.parse(`${sale.list_date.trim()}T00:00:00Z`);
+            const contractDate = Date.parse(`${sale.contract_date.trim()}T00:00:00Z`);
+            daysOnMarket = (contractDate - listDate) / 86400000;
             if (!Number.isFinite(daysOnMarket)) {
               throw new Error(`Invalid listing or contract date for listing ${sale.listing_id}`);
             }
@@ -698,6 +728,31 @@
             byCity.get(key).push(price);
           }
           if (Number.isFinite(price) && price >= 10000 && price <= 5000000) {
+            qDataQuality.eligibleSales += 1;
+            if (hasListDate && hasContractDate) {
+              qDataQuality.observedDays.push(daysOnMarket);
+              qDataQuality.zeroFilledDays.push(daysOnMarket);
+            } else {
+              qDataQuality.missingAnyDate += 1;
+              qDataQuality.zeroFilledDays.push(0);
+            }
+            if (!qDataQuality.byCity.has(key)) {
+              qDataQuality.byCity.set(key, { sales: 0, missingListDate: 0 });
+            }
+            const cityCoverage = qDataQuality.byCity.get(key);
+            cityCoverage.sales += 1;
+            if (!hasListDate) cityCoverage.missingListDate += 1;
+
+            if (saleDate && sale.year_built.trim()) {
+              const yearBuilt = Number(sale.year_built);
+              if (!Number.isInteger(yearBuilt)) {
+                throw new Error(`Invalid year built for listing ${sale.listing_id}`);
+              }
+              const listingStatus = hasListDate ? "listed" : "unlisted";
+              const buildStats = qDataQuality.newBuildByListingStatus[listingStatus];
+              buildStats.total += 1;
+              if (yearBuilt >= saleYear - 1) buildStats.recentBuilds += 1;
+            }
             if (!q1ByCity.has(key)) q1ByCity.set(key, []);
             q1ByCity.get(key).push(price);
             const bedrooms = Number(sale.beds);
@@ -728,6 +783,51 @@
               q4ByCampus.get(sale.university)[saleYear].push(price);
             }
           }
+        });
+
+        const insight1Answer = document.querySelector("#insight1-answer");
+        const insight1TableBody = document.querySelector("#insight1-table tbody");
+        const correctMedian = median(qDataQuality.observedDays);
+        const zeroFilledMedian = median(qDataQuality.zeroFilledDays);
+        const missingListCities = ["Pittsboro, NC", "Lafayette, IN"].map((city) => {
+          const stats = qDataQuality.byCity.get(city);
+          if (!stats) throw new Error(`Missing city coverage data for ${city}`);
+          return {
+            city,
+            percent: (stats.missingListDate / stats.sales) * 100
+          };
+        });
+        const recentBuildRates = ["unlisted", "listed"].map((status) => {
+          const stats = qDataQuality.newBuildByListingStatus[status];
+          return {
+            status,
+            percent: (stats.recentBuilds / stats.total) * 100
+          };
+        });
+        const formatPercentValue = (value) => `${value.toFixed(1)}%`;
+        const medianDifference = correctMedian - zeroFilledMedian;
+        insight1Answer.textContent =
+          `Days on market is the number of days from list date to contract date. I include only sales with both dates; a blank means unknown, not zero. To show the impact, I compare the correct result with a deliberately incorrect zero-fill, using the site's inclusive $10,000-$5,000,000 sale-price range in both calculations. The correct median is ${correctMedian} days across ${qDataQuality.observedDays.length.toLocaleString("en-US")} qualifying sales. The other ${qDataQuality.missingAnyDate.toLocaleString("en-US")} qualifying sales lack at least one date. Setting those missing durations to zero instead lowers the median to ${zeroFilledMedian} days across ${qDataQuality.eligibleSales.toLocaleString("en-US")} sales, a ${medianDifference}-day drop. I exclude incomplete records rather than impute a duration; zero-fill is a sensitivity check, not an estimate.\n\n` +
+          `Missingness is not random. Among qualifying homes with build year and sale date reported, ${formatPercentValue(recentBuildRates[0].percent)} of homes without a list date were built in the sale year or year before, compared with ${formatPercentValue(recentBuildRates[1].percent)} of listed homes. List dates are missing for ${formatPercentValue(missingListCities[0].percent)} of Pittsboro, NC sales but ${formatPercentValue(missingListCities[1].percent)} in Lafayette, IN. Therefore, the median describes listed homes, and cross-city comparisons have unequal coverage; they may not represent the off-market and new-construction sales missing from the date data.`;
+        [
+          {
+            label: "Both dates recorded (correct rule)",
+            sales: qDataQuality.observedDays.length,
+            median: correctMedian
+          },
+          {
+            label: "Missing duration incorrectly treated as 0 days",
+            sales: qDataQuality.eligibleSales,
+            median: zeroFilledMedian
+          }
+        ].forEach(({ label, sales: count, median: days }) => {
+          const row = document.createElement("tr");
+          [label, count.toLocaleString("en-US"), `${days} days`].forEach((value) => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.append(cell);
+          });
+          insight1TableBody.append(row);
         });
 
         const overviewPrices = [...byCity.entries()]
