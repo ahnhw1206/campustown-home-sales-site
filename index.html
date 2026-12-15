@@ -5,24 +5,69 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How much homes sold for in each city</title>
   <link rel="icon" href="data:,">
+  <script>
+    try {
+      document.documentElement.dataset.theme = localStorage.getItem("home-sales-theme") === "dark" ? "dark" : "light";
+    } catch (error) {
+      document.documentElement.dataset.theme = "light";
+      console.warn("The saved color theme could not be read.", error);
+    }
+  </script>
   <style>
     :root {
       color-scheme: light;
+      --page: #f5f7fb;
+      --text: #172033;
+      --surface: #fff;
+      --border: #d9e2ec;
+      --muted: #627d98;
+      --chart-text: #486581;
+      --chart-grid: #e6edf3;
       font-family: "Times New Roman", Times, serif;
-      color: #172033;
-      background: #f5f7fb;
+      color: var(--text);
+      background: var(--page);
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #111827;
+      --text: #e5edf7;
+      --surface: #1e293b;
+      --border: #475569;
+      --muted: #b1c0d0;
+      --chart-text: #cbd5e1;
+      --chart-grid: #475569;
     }
     body {
       max-width: 52rem;
       margin: 0 auto;
       padding: 3rem 1.25rem;
       line-height: 1.5;
+      background: var(--page);
+      color: var(--text);
     }
     .intro-panel {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
       padding: 1.5rem;
       border-radius: 0.75rem;
       background: #b8f2e6;
     }
+    .intro-copy { min-width: 0; }
+    .theme-toggle {
+      flex: 0 0 auto;
+      min-height: 2.75rem;
+      padding: 0.55rem 0.8rem;
+      border: 1px solid #7a9e9f;
+      border-radius: 0.4rem;
+      background: #fff;
+      color: #245c5b;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .theme-toggle:focus-visible { outline: 3px solid #1d70b8; outline-offset: 2px; }
     .section-nav {
       display: flex;
       flex-wrap: wrap;
@@ -404,6 +449,135 @@
     .metric-label { display: block; color: #486581; }
     .metric-value { display: block; margin-top: 0.25rem; color: #102a43; font-size: 1.7rem; }
     .metric-detail { display: block; margin-top: 0.35rem; color: #627d98; font-size: 0.85rem; }
+    .locations-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(17rem, 0.9fr);
+      align-items: start;
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+    .location-panel {
+      min-width: 0;
+      padding: 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      background: var(--surface);
+      box-shadow: 0 0.25rem 1rem rgb(16 42 67 / 8%);
+    }
+    .location-panel h3 { margin: 0; color: #243b53; }
+    .location-panel > p { margin: 0.35rem 0 0.75rem; color: #627d98; }
+    .sales-map {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 0.5rem;
+      background: #f3f6f8;
+      font-family: Arial, sans-serif;
+    }
+    .sales-map .map-land { fill: #e2e8e7; stroke: #bdc9c8; stroke-width: 1.5; }
+    .sales-map .map-graticule { stroke: #d3dddf; stroke-width: 1; stroke-dasharray: 3 6; }
+    .sales-map .map-marker {
+      fill: #2672b8;
+      stroke: #fff;
+      stroke-width: 2;
+      cursor: pointer;
+    }
+    .sales-map .map-marker:hover,
+    .sales-map .map-marker:focus,
+    .sales-map .map-marker[aria-pressed="true"] {
+      fill: #d97706;
+      stroke: #fff;
+      stroke-width: 3;
+      outline: none;
+    }
+    .sales-map .map-marker:focus-visible { stroke: #172033; stroke-width: 4; }
+    .sales-map .map-zero { fill: #94a3b8; }
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin: 0.75rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .map-location-button {
+      padding: 0.4rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .map-location-button[aria-pressed="true"] {
+      border-color: #1d70b8;
+      background: #e6f2fb;
+      color: #174e7a;
+      font-weight: 700;
+    }
+    .map-location-button:focus-visible,
+    .comparison-controls select:focus-visible {
+      outline: 3px solid #1d70b8;
+      outline-offset: 2px;
+    }
+    .map-selection {
+      min-height: 1.4em;
+      margin: 0.75rem 0 0 !important;
+      color: #486581 !important;
+      font-size: 0.9rem;
+    }
+    .comparison-controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin: 1rem 0;
+    }
+    .comparison-controls label { display: grid; gap: 0.35rem; color: #486581; font-weight: 600; }
+    .comparison-controls select {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 2.75rem;
+      padding: 0.5rem;
+      border: 1px solid #bcccdc;
+      border-radius: 0.4rem;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+    }
+    .comparison-results {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    .comparison-place { min-width: 0; }
+    .comparison-place h4 {
+      min-height: 2.5em;
+      margin: 0;
+      color: #243b53;
+      overflow-wrap: anywhere;
+    }
+    .comparison-place:first-child { --compare-color: #2672b8; }
+    .comparison-place:last-child { --compare-color: #d45d35; }
+    .comparison-metric { margin-top: 1rem; }
+    .comparison-metric-label { display: block; color: #627d98; font-size: 0.9rem; }
+    .comparison-metric-value { display: block; margin-top: 0.2rem; color: #172033; font-size: 1.2rem; }
+    .comparison-track {
+      height: 0.45rem;
+      margin-top: 0.4rem;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e6edf3;
+    }
+    .comparison-bar {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--compare-color);
+      transition: width 180ms ease;
+    }
+    .comparison-note { margin: 1rem 0 0 !important; color: #627d98 !important; font-size: 0.85rem; }
     .visually-hidden {
       position: absolute;
       width: 1px;
@@ -435,14 +609,82 @@
     .back-to-top:focus-visible { background: #163f3e; }
     .back-to-top:focus-visible { outline: 3px solid #d97706; outline-offset: 3px; }
     footer { margin-top: 2rem; font-size: 0.875rem; color: #627d98; }
+    :root[data-theme="dark"] .intro-panel { background: #164e4a; }
+    :root[data-theme="dark"] h1,
+    :root[data-theme="dark"] .analysis-intro h2,
+    :root[data-theme="dark"] .analysis-intro h3,
+    :root[data-theme="dark"] .question-anchor h4,
+    :root[data-theme="dark"] .key-numbers h3,
+    :root[data-theme="dark"] .location-panel h3,
+    :root[data-theme="dark"] .comparison-place h4 { color: #e5edf7; }
+    :root[data-theme="dark"] .analysis-intro h2 { background: #65364b; color: #fce7f3; }
+    :root[data-theme="dark"] .intro,
+    :root[data-theme="dark"] .summary { color: #c1e9e1; }
+    :root[data-theme="dark"] .analysis-intro p { color: #b1c0d0 !important; }
+    :root[data-theme="dark"] .price-rule { background: #433617; color: #fef3c7; }
+    :root[data-theme="dark"] th { background: #243247; color: #e5edf7; }
+    :root[data-theme="dark"] tbody tr + tr { border-color: var(--border); }
+    :root[data-theme="dark"] .table-title { color: #b1c0d0; }
+    :root[data-theme="dark"] .status { color: #b1c0d0; }
+    :root[data-theme="dark"] .section-nav a,
+    :root[data-theme="dark"] .theme-toggle,
+    :root[data-theme="dark"] .filter-reset {
+      border-color: #64748b;
+      background: #243247;
+      color: #e5edf7;
+    }
+    :root[data-theme="dark"] .section-nav a:hover,
+    :root[data-theme="dark"] .filter-reset:hover { background: #334155; }
+    :root[data-theme="dark"] .card,
+    :root[data-theme="dark"] .filter-panel,
+    :root[data-theme="dark"] .metric-grid { border-color: var(--border); background: var(--surface); }
+    :root[data-theme="dark"] .metric + .metric { border-color: var(--border); }
+    :root[data-theme="dark"] .metric:nth-child(n + 3) { border-top-color: var(--border); }
+    :root[data-theme="dark"] .metric-label,
+    :root[data-theme="dark"] .metric-detail,
+    :root[data-theme="dark"] .filter-note,
+    :root[data-theme="dark"] .filter-match-count,
+    :root[data-theme="dark"] .filter-field label,
+    :root[data-theme="dark"] .filter-label,
+    :root[data-theme="dark"] .distance-range-control label,
+    :root[data-theme="dark"] .location-panel > p,
+    :root[data-theme="dark"] .map-selection,
+    :root[data-theme="dark"] .comparison-controls label,
+    :root[data-theme="dark"] .comparison-metric-label,
+    :root[data-theme="dark"] .comparison-note,
+    :root[data-theme="dark"] footer { color: #b1c0d0 !important; }
+    :root[data-theme="dark"] .metric-value,
+    :root[data-theme="dark"] .comparison-metric-value { color: #f1f5f9; }
+    :root[data-theme="dark"] .filter-field select,
+    :root[data-theme="dark"] .filter-field input,
+    :root[data-theme="dark"] .comparison-controls select {
+      border-color: #64748b;
+      background: #111827;
+      color: #e5edf7;
+    }
+    :root[data-theme="dark"] .location-panel { border-color: var(--border); background: var(--surface); }
+    :root[data-theme="dark"] .sales-map { background: #172235; }
+    :root[data-theme="dark"] .sales-map .map-land { fill: #293849; stroke: #607286; }
+    :root[data-theme="dark"] .sales-map .map-graticule { stroke: #475569; }
+    :root[data-theme="dark"] .map-location-button { border-color: #64748b; background: #243247; color: #e5edf7; }
+    :root[data-theme="dark"] .map-location-button[aria-pressed="true"] { border-color: #60a5fa; background: #1e3a5f; color: #dbeafe; }
+    :root[data-theme="dark"] .comparison-track { background: #475569; }
+    :root[data-theme="dark"] .filter-error { color: #fca5a5 !important; }
+    :root[data-theme="dark"] svg[class*="-chart"] text { fill: var(--chart-text) !important; }
+    :root[data-theme="dark"] svg[class*="-chart"] [class*="gridline"] { stroke: var(--chart-grid) !important; }
+    @media (max-width: 48rem) {
+      .locations-layout { grid-template-columns: 1fr; }
+    }
     @media (max-width: 32rem) {
       body { padding-top: 2rem; }
+      .intro-panel { flex-direction: column; }
       th, td { padding: 0.7rem; }
       .filter-grid { grid-template-columns: 1fr; }
       .filter-field.wide { grid-column: auto; }
       .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .metric:nth-child(odd) { border-left: 0; }
       .metric:nth-child(n + 3) { border-top: 1px solid #e6edf3; }
+      .comparison-controls { grid-template-columns: 1fr; }
     }
     @media (min-width: 32.01rem) and (max-width: 48rem) {
       .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -455,11 +697,14 @@
 <body>
   <main>
     <div class="intro-panel">
-      <h1>How much homes sold for in each city</h1>
-      <p class="intro">
-        Compare typical sales prices across the towns in the dataset. Cities are ranked by
-        median sale price, highest to lowest
-      </p>
+      <div class="intro-copy">
+        <h1>How much homes sold for in each city</h1>
+        <p class="intro">
+          Compare typical sales prices across the towns in the dataset. Cities are ranked by
+          median sale price, highest to lowest
+        </p>
+      </div>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
     </div>
     <nav class="section-nav" aria-label="Page sections">
       <a href="#analysis-title">The Analysis</a>
@@ -858,6 +1103,80 @@
             <span id="metric-price-per-sqft-detail" class="metric-detail">Only sales with positive living area</span>
           </div>
         </div>
+      </div>
+      <div class="locations-layout">
+        <section class="location-panel" aria-labelledby="map-title">
+          <h3 id="map-title">Explore city locations</h3>
+          <p>Each marker is placed at the median latitude and longitude of that city's sales. Circle size shows matching sales; the U.S. outline is schematic.</p>
+          <svg id="city-map" class="sales-map" viewBox="0 0 760 440" role="group" aria-label="Interactive map of cities in the dataset">
+            <title>Interactive map of sales cities</title>
+            <desc>Select a city marker to filter the dashboard to that city.</desc>
+          </svg>
+          <ul id="map-location-list" class="map-legend" aria-label="Choose a city"></ul>
+          <p id="map-selection" class="map-selection" aria-live="polite">All cities are shown.</p>
+          <button id="clear-location" class="filter-reset" type="button" disabled>Clear location</button>
+        </section>
+        <section class="location-panel" aria-labelledby="compare-title">
+          <h3 id="compare-title">Compare two places</h3>
+          <p>Choose any two campus areas or cities. Other filters above apply.</p>
+          <div class="comparison-controls">
+            <label for="compare-first">First place
+              <select id="compare-first" disabled></select>
+            </label>
+            <label for="compare-second">Second place
+              <select id="compare-second" disabled></select>
+            </label>
+          </div>
+          <div class="comparison-results" aria-live="polite">
+            <div class="comparison-place">
+              <h4 id="compare-first-name">First place</h4>
+              <div class="comparison-metric" data-metric="sales">
+                <span class="comparison-metric-label">Number of sales</span>
+                <strong id="compare-first-sales" class="comparison-metric-value">&mdash;</strong>
+                <div class="comparison-track"><span id="compare-first-sales-bar" class="comparison-bar"></span></div>
+              </div>
+              <div class="comparison-metric" data-metric="price">
+                <span class="comparison-metric-label">Median sale price</span>
+                <strong id="compare-first-price" class="comparison-metric-value">&mdash;</strong>
+                <div class="comparison-track"><span id="compare-first-price-bar" class="comparison-bar"></span></div>
+              </div>
+              <div class="comparison-metric" data-metric="days">
+                <span class="comparison-metric-label">Median days on market</span>
+                <strong id="compare-first-days" class="comparison-metric-value">&mdash;</strong>
+                <div class="comparison-track"><span id="compare-first-days-bar" class="comparison-bar"></span></div>
+              </div>
+              <div class="comparison-metric" data-metric="sqft">
+                <span class="comparison-metric-label">Median price per sq ft</span>
+                <strong id="compare-first-sqft" class="comparison-metric-value">&mdash;</strong>
+                <div class="comparison-track"><span id="compare-first-sqft-bar" class="comparison-bar"></span></div>
+              </div>
+            </div>
+            <div class="comparison-place">
+              <h4 id="compare-second-name">Second place</h4>
+              <div class="comparison-metric" data-metric="sales">
+                <span class="comparison-metric-label">Number of sales</span>
+                <strong id="compare-second-sales" class="comparison-metric-value">&mdash;</strong>
+                <div class="comparison-track"><span id="compare-second-sales-bar" class="comparison-bar"></span></div>
+              </div>
+              <div class="comparison-metric" data-metric="price">
+                <span class="comparison-metric-label">Median sale price</span>
+                <strong id="compare-second-price" class="comparison-metric-value">&mdash;</strong>
+                <div class="comparison-track"><span id="compare-second-price-bar" class="comparison-bar"></span></div>
+              </div>
+              <div class="comparison-metric" data-metric="days">
+                <span class="comparison-metric-label">Median days on market</span>
+                <strong id="compare-second-days" class="comparison-metric-value">&mdash;</strong>
+                <div class="comparison-track"><span id="compare-second-days-bar" class="comparison-bar"></span></div>
+              </div>
+              <div class="comparison-metric" data-metric="sqft">
+                <span class="comparison-metric-label">Median price per sq ft</span>
+                <strong id="compare-second-sqft" class="comparison-metric-value">&mdash;</strong>
+                <div class="comparison-track"><span id="compare-second-sqft-bar" class="comparison-bar"></span></div>
+              </div>
+            </div>
+          </div>
+          <p class="comparison-note">Comparison includes the other filters but ignores the campus and city filters. Days on market uses sales with both listing and contract dates; price per sq ft uses sales with positive living area.</p>
+        </section>
       </div>
     </section>
   </main>
@@ -2721,6 +3040,227 @@
         appendOptions(yearFilter, years);
         appendOptions(bedroomsFilter, bedrooms);
 
+        const mapSvg = document.querySelector("#city-map");
+        const mapLocationList = document.querySelector("#map-location-list");
+        const mapSelection = document.querySelector("#map-selection");
+        const clearLocation = document.querySelector("#clear-location");
+        const cityCoordinates = new Map();
+        sales.forEach((sale) => {
+          const latitude = Number(sale.latitude);
+          const longitude = Number(sale.longitude);
+          if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+          const key = cityKey(sale);
+          if (!cityCoordinates.has(key)) cityCoordinates.set(key, { latitudes: [], longitudes: [] });
+          cityCoordinates.get(key).latitudes.push(latitude);
+          cityCoordinates.get(key).longitudes.push(longitude);
+        });
+        const cityLocations = [...cityCoordinates.entries()]
+          .map(([city, coordinates]) => ({
+            city,
+            latitude: median(coordinates.latitudes),
+            longitude: median(coordinates.longitudes)
+          }))
+          .sort((a, b) => a.city.localeCompare(b.city));
+        const usOutline = [
+          [-124.7, 48.5], [-123.1, 46.3], [-124.1, 42], [-123, 41], [-122.4, 39],
+          [-123.1, 38], [-122.3, 37], [-121, 36], [-120.4, 35], [-119, 34],
+          [-117.1, 33], [-117.1, 32.5], [-114.7, 32.7], [-111, 31.3], [-108.2, 31.8],
+          [-106.5, 31.8], [-104.5, 29.8], [-103, 29], [-101, 29.7], [-99, 29.5],
+          [-97.5, 28.8], [-96, 29.8], [-94.5, 29.2], [-93.5, 29.8], [-91, 29.5],
+          [-89.5, 29.2], [-88, 30], [-85.5, 30.4], [-84.9, 30.2], [-83, 29.8],
+          [-81, 29], [-80.5, 30.7], [-80.5, 31.5], [-79.2, 32], [-78.5, 33],
+          [-77.7, 34.8], [-75.5, 35.2], [-75.8, 36.5], [-75.7, 37.6], [-74.7, 38.5],
+          [-74.9, 39.5], [-73.8, 40.6], [-72.3, 41.4], [-70.5, 42], [-70.5, 43],
+          [-69.8, 44], [-67, 45], [-68, 47], [-69, 47.4], [-71.5, 45.5],
+          [-72.5, 45], [-74.8, 45], [-76.8, 44.5], [-79, 43.5], [-82, 42.5],
+          [-83, 45], [-84, 46], [-87, 46.5], [-90, 47], [-92, 46], [-95, 47],
+          [-95, 49], [-123, 49], [-124.7, 48.5]
+        ];
+        const mapBounds = usOutline.reduce((bounds, [longitude, latitude]) => ({
+          minLongitude: Math.min(bounds.minLongitude, longitude),
+          maxLongitude: Math.max(bounds.maxLongitude, longitude),
+          minLatitude: Math.min(bounds.minLatitude, latitude),
+          maxLatitude: Math.max(bounds.maxLatitude, latitude)
+        }), { minLongitude: Infinity, maxLongitude: -Infinity, minLatitude: Infinity, maxLatitude: -Infinity });
+        const mapProjection = (longitude, latitude) => ({
+          x: 24 + ((longitude - mapBounds.minLongitude) / (mapBounds.maxLongitude - mapBounds.minLongitude)) * 712,
+          y: 20 + ((mapBounds.maxLatitude - latitude) / (mapBounds.maxLatitude - mapBounds.minLatitude)) * 390
+        });
+        const svgElement = (name, attributes = {}) => {
+          const element = document.createElementNS("http://www.w3.org/2000/svg", name);
+          Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, String(value)));
+          return element;
+        };
+        const renderCityMap = (matchingSales) => {
+          const counts = new Map();
+          matchingSales.forEach((sale) => {
+            const key = cityKey(sale);
+            counts.set(key, (counts.get(key) ?? 0) + 1);
+          });
+          const largestCount = Math.max(1, ...counts.values());
+          const activeCity = cityFilter.value;
+          const outline = svgElement("path", {
+            class: "map-land",
+            d: `${usOutline.map(([longitude, latitude], index) => {
+              const point = mapProjection(longitude, latitude);
+              return `${index === 0 ? "M" : "L"}${point.x.toFixed(1)},${point.y.toFixed(1)}`;
+            }).join(" ")} Z`
+          });
+          const grid = document.createDocumentFragment();
+          [0.25, 0.5, 0.75].forEach((ratio) => {
+            const x = 24 + ratio * 712;
+            const y = 20 + ratio * 390;
+            grid.append(
+              svgElement("line", { class: "map-graticule", x1: x, y1: 20, x2: x, y2: 410 }),
+              svgElement("line", { class: "map-graticule", x1: 24, y1: y, x2: 736, y2: y })
+            );
+          });
+          const markers = document.createDocumentFragment();
+          const legend = document.createDocumentFragment();
+          cityLocations.forEach(({ city, latitude, longitude }) => {
+            const count = counts.get(city) ?? 0;
+            const point = mapProjection(longitude, latitude);
+            const marker = svgElement("circle", {
+              class: `map-marker${count === 0 ? " map-zero" : ""}`,
+              cx: point.x.toFixed(1),
+              cy: point.y.toFixed(1),
+              r: (4 + Math.sqrt(count / largestCount) * 9).toFixed(1),
+              tabindex: "0",
+              role: "button",
+              "aria-label": `${city}, ${formatInteger.format(count)} matching sales`,
+              "aria-pressed": String(activeCity === city),
+              "data-city": city
+            });
+            const title = svgElement("title");
+            title.textContent = `${city}: ${formatInteger.format(count)} matching sales`;
+            marker.append(title);
+            markers.append(marker);
+
+            const item = document.createElement("li");
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "map-location-button";
+            button.dataset.city = city;
+            button.setAttribute("aria-pressed", String(activeCity === city));
+            button.textContent = `${city} · ${formatInteger.format(count)}`;
+            item.append(button);
+            legend.append(item);
+          });
+          mapSvg.replaceChildren(outline, grid, markers);
+          mapLocationList.replaceChildren(legend);
+          mapSelection.textContent = activeCity
+            ? `Showing ${activeCity}. Choose another city or clear the location filter.`
+            : campusFilter.value
+              ? `Showing cities in ${campusFilter.value}.`
+              : "All cities are shown.";
+          clearLocation.disabled = !campusFilter.value && !cityFilter.value;
+        };
+
+        const compareFirst = document.querySelector("#compare-first");
+        const compareSecond = document.querySelector("#compare-second");
+        const campusLabels = new Map([
+          ["Purdue University", "Purdue"],
+          ["The Pennsylvania State University", "Penn State"],
+          ["The University of Iowa", "Iowa"],
+          ["The University of North Carolina at Chapel Hill", "UNC Chapel Hill"],
+          ["University of California, Davis", "UC Davis"],
+          ["University of Florida", "Florida"],
+          ["University of Georgia", "Georgia"],
+          ["University of Illinois Urbana-Champaign", "Illinois"],
+          ["University of Michigan", "Michigan"],
+          ["University of Virginia", "Virginia"],
+          ["University of Wisconsin-Madison", "Wisconsin"]
+        ]);
+        const compareOptions = [
+          ...campuses.map((name) => ({
+            value: `campus|${name}`,
+            label: campusLabels.get(name) ?? name,
+            title: name,
+            group: "Campus areas"
+          })),
+          ...cities.map((name) => ({ value: `city|${name}`, label: name, title: name, group: "Cities" }))
+        ];
+        let currentGroup = "";
+        compareOptions.forEach(({ value, label, title, group }) => {
+          if (group !== currentGroup) {
+            currentGroup = group;
+            const optionGroup = document.createElement("optgroup");
+            optionGroup.label = group;
+            compareFirst.append(optionGroup);
+            compareSecond.append(optionGroup.cloneNode());
+          }
+          [compareFirst, compareSecond].forEach((select) => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = label;
+            option.title = title;
+            select.lastElementChild.append(option);
+          });
+        });
+        const defaultFirst = "city|Champaign, IL";
+        const defaultSecond = "city|Urbana, IL";
+        compareFirst.value = compareOptions.some(({ value }) => value === defaultFirst)
+          ? defaultFirst : compareOptions[0].value;
+        compareSecond.value = compareOptions.some(({ value }) => value === defaultSecond)
+          ? defaultSecond : compareOptions.find(({ value }) => value !== compareFirst.value).value;
+        let comparisonSales = [];
+        const renderComparison = (filteredSales) => {
+          const choices = [compareFirst.value, compareSecond.value];
+          const records = choices.map((choice) => {
+            const separator = choice.indexOf("|");
+            const type = choice.slice(0, separator);
+            const name = choice.slice(separator + 1);
+            const rows = filteredSales.filter((sale) => type === "campus"
+              ? sale.university === name
+              : cityKey(sale) === name);
+            const days = rows.flatMap((sale) => {
+              const listDate = sale.list_date.trim();
+              const contractDate = sale.contract_date.trim();
+              if (!listDate || !contractDate) return [];
+              const duration = (Date.parse(`${contractDate}T00:00:00Z`) -
+                Date.parse(`${listDate}T00:00:00Z`)) / 86400000;
+              return Number.isFinite(duration) ? [duration] : [];
+            });
+            const pricePerSqft = rows.flatMap((sale) => {
+              const area = Number(sale.living_area_sqft);
+              return area > 0 ? [Number(sale.sale_price) / area] : [];
+            });
+            return {
+              name: type === "campus" ? campusLabels.get(name) ?? name : name,
+              sales: rows.length,
+              price: rows.length ? median(rows.map(({ sale_price }) => Number(sale_price))) : null,
+              days: days.length ? median(days) : null,
+              sqft: pricePerSqft.length ? median(pricePerSqft) : null
+            };
+          });
+          const metrics = [
+            { key: "sales", format: (value) => formatInteger.format(value) },
+            { key: "price", format: (value) => formatCurrency(value) },
+            { key: "days", format: (value) => `${formatOneDecimal.format(value)} days` },
+            { key: "sqft", format: (value) => formatCurrency(value) }
+          ];
+          records.forEach((record, index) => {
+            const prefix = index === 0 ? "first" : "second";
+            document.querySelector(`#compare-${prefix}-name`).textContent = record.name;
+            metrics.forEach(({ key, format }) => {
+              const value = record[key];
+              document.querySelector(`#compare-${prefix}-${key}`).textContent =
+                value === null ? "\u2014" : format(value);
+            });
+          });
+          metrics.forEach(({ key }) => {
+            const values = records.map((record) => record[key]).filter(Number.isFinite);
+            const maximum = Math.max(0, ...values);
+            records.forEach((record, index) => {
+              const prefix = index === 0 ? "first" : "second";
+              const width = maximum > 0 && Number.isFinite(record[key])
+                ? (record[key] / maximum) * 100
+                : 0;
+              document.querySelector(`#compare-${prefix}-${key}-bar`).style.width = `${width}%`;
+            });
+          });
+        };
+
         const featureFilters = [
           ["garage", garageFilter, "has_garage"],
           ["basement", basementFilter, "has_basement"],
@@ -2788,6 +3328,11 @@
 
         const renderFilteredStats = () => {
           updateAddressFromFilters();
+          const clearLocationViews = () => {
+            comparisonSales = [];
+            renderCityMap([]);
+            renderComparison([]);
+          };
           const minimumText = minimumPriceFilter.value.trim();
           const maximumText = maximumPriceFilter.value.trim();
           const minimum = minimumText === "" ? -Infinity : Number(minimumText);
@@ -2806,6 +3351,7 @@
             metricDaysDetail.textContent = "Only sales with both listing and contract dates";
             metricPricePerSqft.textContent = "\u2014";
             metricPricePerSqftDetail.textContent = "Only sales with positive living area";
+            clearLocationViews();
             return;
           }
           if (!minimumDistanceText || !maximumDistanceText ||
@@ -2822,13 +3368,14 @@
             metricDaysDetail.textContent = "Only sales with both listing and contract dates";
             metricPricePerSqft.textContent = "\u2014";
             metricPricePerSqftDetail.textContent = "Only sales with positive living area";
+            clearLocationViews();
             return;
           }
           filterError.textContent = "";
 
           const selectedYear = yearFilter.value === "" ? null : Number(yearFilter.value);
           const selectedBedrooms = bedroomsFilter.value === "" ? null : Number(bedroomsFilter.value);
-          const matchingSales = sales.filter((sale) => {
+          const filteredByOtherFilters = sales.filter((sale) => {
             const price = Number(sale.sale_price);
             const distance = Number(sale.miles_to_campus);
             const saleDate = sale.sale_date.trim();
@@ -2836,12 +3383,17 @@
               price <= maximum &&
               distance >= minimumDistance &&
               distance <= maximumDistance &&
-              (campusFilter.value === "" || sale.university === campusFilter.value) &&
-              (cityFilter.value === "" || cityKey(sale) === cityFilter.value) &&
               (selectedYear === null || (saleDate !== "" && Number(saleDate.slice(0, 4)) === selectedYear)) &&
               (selectedBedrooms === null || Number(sale.beds) === selectedBedrooms) &&
               featureFilters.every(([, select, column]) => matchesFeature(sale, select, column));
           });
+          const matchingSales = filteredByOtherFilters.filter((sale) =>
+            (campusFilter.value === "" || sale.university === campusFilter.value) &&
+            (cityFilter.value === "" || cityKey(sale) === cityFilter.value)
+          );
+          comparisonSales = filteredByOtherFilters;
+          renderCityMap(matchingSales);
+          renderComparison(comparisonSales);
           const activeFilterCount = [
             campusFilter.value !== "",
             cityFilter.value !== "",
@@ -2901,6 +3453,41 @@
         [campusFilter, cityFilter, yearFilter, bedroomsFilter, garageFilter, basementFilter, fireplaceFilter].forEach((control) => {
           control.addEventListener("change", renderFilteredStats);
         });
+        const selectMapCity = (city) => {
+          const nextCity = cityFilter.value === city && campusFilter.value === "" ? "" : city;
+          campusFilter.value = "";
+          cityFilter.value = nextCity;
+          renderFilteredStats();
+        };
+        mapSvg.addEventListener("click", (event) => {
+          const marker = event.target.closest("[data-city]");
+          if (marker) selectMapCity(marker.dataset.city);
+        });
+        mapSvg.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          const marker = event.target.closest("[data-city]");
+          if (!marker) return;
+          event.preventDefault();
+          selectMapCity(marker.dataset.city);
+        });
+        mapLocationList.addEventListener("click", (event) => {
+          const button = event.target.closest("button[data-city]");
+          if (button) selectMapCity(button.dataset.city);
+        });
+        clearLocation.addEventListener("click", () => {
+          campusFilter.value = "";
+          cityFilter.value = "";
+          renderFilteredStats();
+        });
+        const keepComparisonPlacesDistinct = (changedSelect, otherSelect) => {
+          if (changedSelect.value === otherSelect.value) {
+            const replacement = compareOptions.find(({ value }) => value !== changedSelect.value);
+            if (replacement) otherSelect.value = replacement.value;
+          }
+          renderComparison(comparisonSales);
+        };
+        compareFirst.addEventListener("change", () => keepComparisonPlacesDistinct(compareFirst, compareSecond));
+        compareSecond.addEventListener("change", () => keepComparisonPlacesDistinct(compareSecond, compareFirst));
         [minimumPriceFilter, maximumPriceFilter].forEach((control) => {
           control.addEventListener("input", renderFilteredStats);
         });
@@ -2926,6 +3513,8 @@
           syncDistanceRange(minimumDistanceFilter);
           renderFilteredStats();
         });
+        compareFirst.disabled = false;
+        compareSecond.disabled = false;
         filterControls.disabled = false;
         resetFilters.disabled = false;
         renderFilteredStats();
@@ -2948,6 +3537,22 @@
       });
     });
     updateBackToTopVisibility();
+
+    const themeToggle = document.querySelector("#theme-toggle");
+    const setTheme = (theme) => {
+      document.documentElement.dataset.theme = theme;
+      themeToggle.setAttribute("aria-pressed", String(theme === "dark"));
+      themeToggle.textContent = theme === "dark" ? "Light mode" : "Dark mode";
+      try {
+        localStorage.setItem("home-sales-theme", theme);
+      } catch (error) {
+        console.warn("The color theme could not be saved.", error);
+      }
+    };
+    setTheme(document.documentElement.dataset.theme || "light");
+    themeToggle.addEventListener("click", () => {
+      setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+    });
 
     renderPrices();
   </script>
