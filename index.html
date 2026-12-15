@@ -1283,18 +1283,17 @@
       </div>
       <section class="location-panel results-panel" aria-labelledby="results-title">
         <h3 id="results-title">Matching sales</h3>
-        <p>Click a column heading to sort. Each row is a distinct sale; use the page controls to browse matching results.</p>
+        <p>Click a column heading to sort. Each row summarizes a campus area using the current filters.</p>
         <div class="results-table-wrap">
           <table id="results-table" hidden>
-            <caption class="visually-hidden">Home sales matching the current filters</caption>
+            <caption class="visually-hidden">Median home sale statistics by campus area</caption>
             <thead>
               <tr>
-                <th scope="col" aria-sort="ascending"><button class="sort-button" type="button" data-sort="property">Property <span class="sort-indicator" aria-hidden="true">↑</span></button></th>
-                <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="city">City <span class="sort-indicator" aria-hidden="true"></span></button></th>
-                <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="university">Campus area <span class="sort-indicator" aria-hidden="true"></span></button></th>
-                <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="sale_date">Sale date <span class="sort-indicator" aria-hidden="true"></span></button></th>
-                <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="sale_price">Sale price <span class="sort-indicator" aria-hidden="true"></span></button></th>
-                <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="days_on_market">Days on market <span class="sort-indicator" aria-hidden="true"></span></button></th>
+                <th scope="col" aria-sort="ascending"><button class="sort-button" type="button" data-sort="university">Campus area <span class="sort-indicator" aria-hidden="true">↑</span></button></th>
+                <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="sales">Sales <span class="sort-indicator" aria-hidden="true"></span></button></th>
+                <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="median_price">Median sale price <span class="sort-indicator" aria-hidden="true"></span></button></th>
+                <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="median_psf">Median price per sq ft <span class="sort-indicator" aria-hidden="true"></span></button></th>
+                <th scope="col" aria-sort="none"><button class="sort-button" type="button" data-sort="median_days">Median days on market <span class="sort-indicator" aria-hidden="true"></span></button></th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -3182,20 +3181,35 @@
         const cityKey = (sale) => `${sale.city}, ${sale.state}`;
         const resultsPageSize = 20;
         let resultsPage = 1;
-        let resultsSortKey = "property";
+        let resultsSortKey = "university";
         let resultsSortDirection = 1;
         let currentResults = [];
         const renderResultsTable = (matchingSales) => {
           currentResults = matchingSales;
-          const valueForSort = (sale) => {
-            if (resultsSortKey === "property") return sale.address_street.trim();
-            if (resultsSortKey === "city") return cityKey(sale);
-            if (resultsSortKey === "university") return sale.university;
-            if (resultsSortKey === "sale_date") return sale.sale_date.trim() || null;
-            if (resultsSortKey === "sale_price") return Number(sale.sale_price);
-            return daysOnMarket(sale);
-          };
-          const sortedSales = [...matchingSales].sort((a, b) => {
+          const campusRecords = [...new Set(matchingSales.map((sale) => sale.university))]
+            .sort((a, b) => a.localeCompare(b))
+            .map((university) => {
+              const rows = matchingSales.filter((sale) => sale.university === university);
+              const marketDays = rows.flatMap((sale) => {
+                const days = daysOnMarket(sale);
+                return days === null ? [] : [days];
+              });
+              const pricesPerSqft = rows.flatMap((sale) => {
+                const area = Number(sale.living_area_sqft);
+                return area > 0 ? [Number(sale.sale_price) / area] : [];
+              });
+              return {
+                university,
+                sales: rows.length,
+                median_price: rows.length
+                  ? median(rows.map(({ sale_price }) => Number(sale_price)))
+                  : null,
+                median_psf: pricesPerSqft.length ? median(pricesPerSqft) : null,
+                median_days: marketDays.length ? median(marketDays) : null
+              };
+            });
+          const valueForSort = (record) => record[resultsSortKey];
+          const sortedRecords = [...campusRecords].sort((a, b) => {
             const aValue = valueForSort(a);
             const bValue = valueForSort(b);
             if (aValue === null) return bValue === null ? 0 : 1;
@@ -3204,35 +3218,22 @@
               ? aValue.localeCompare(bValue, "en", { numeric: true, sensitivity: "base" })
               : aValue - bValue;
             return comparison * resultsSortDirection ||
-              a.listing_id.localeCompare(b.listing_id, "en", { numeric: true });
+              a.university.localeCompare(b.university, "en", { numeric: true });
           });
-          const pageCount = Math.ceil(sortedSales.length / resultsPageSize);
+          const pageCount = Math.ceil(sortedRecords.length / resultsPageSize);
           resultsPage = Math.min(resultsPage, Math.max(pageCount, 1));
           const startIndex = (resultsPage - 1) * resultsPageSize;
-          const pageSales = sortedSales.slice(startIndex, startIndex + resultsPageSize);
+          const pageRecords = sortedRecords.slice(startIndex, startIndex + resultsPageSize);
           const rows = document.createDocumentFragment();
-          pageSales.forEach((sale) => {
+          pageRecords.forEach((record) => {
             const row = document.createElement("tr");
-            const property = document.createElement("td");
-            property.dataset.label = "Property";
-            const address = document.createElement("span");
-            address.className = "property-address";
-            address.textContent = sale.address_street || "Address not reported";
-            const listingId = document.createElement("span");
-            listingId.className = "property-id";
-            listingId.textContent = `Listing ${sale.listing_id}`;
-            property.append(address, listingId);
-
-            const marketDays = daysOnMarket(sale);
             const values = [
-              ["City", cityKey(sale)],
-              ["Campus area", sale.university],
-              ["Sale date", sale.sale_date.trim() || "Not reported"],
-              ["Sale price", Number.isFinite(Number(sale.sale_price))
-                ? formatCurrency(Number(sale.sale_price)) : "Not reported"],
-              ["Days on market", marketDays === null ? "Not reported" : `${marketDays} days`]
+              ["Campus area", record.university],
+              ["Sales", formatInteger.format(record.sales)],
+              ["Median sale price", record.median_price === null ? "\u2014" : formatCurrency(record.median_price)],
+              ["Median price per sq ft", record.median_psf === null ? "\u2014" : formatCurrency(record.median_psf)],
+              ["Median days on market", record.median_days === null ? "\u2014" : `${formatOneDecimal.format(record.median_days)} days`]
             ];
-            row.append(property);
             values.forEach(([label, value]) => {
               const cell = document.createElement("td");
               cell.dataset.label = label;
@@ -3241,19 +3242,19 @@
             });
             rows.append(row);
           });
-          if (!pageSales.length) {
+          if (!pageRecords.length) {
             const row = document.createElement("tr");
             const cell = document.createElement("td");
-            cell.colSpan = 6;
-            cell.textContent = "No sales match the current filters.";
+            cell.colSpan = 5;
+            cell.textContent = "No campus areas match the current filters.";
             row.append(cell);
             rows.append(row);
           }
           resultsTableBody.replaceChildren(rows);
           resultsTable.hidden = false;
-          resultsPageStatus.textContent = sortedSales.length
-            ? `Showing ${formatInteger.format(startIndex + 1)}–${formatInteger.format(Math.min(startIndex + resultsPageSize, sortedSales.length))} of ${formatInteger.format(sortedSales.length)} matching sales · Page ${resultsPage} of ${pageCount}`
-            : "No matching sales.";
+          resultsPageStatus.textContent = sortedRecords.length
+            ? `Showing ${formatInteger.format(startIndex + 1)}–${formatInteger.format(Math.min(startIndex + resultsPageSize, sortedRecords.length))} of ${formatInteger.format(sortedRecords.length)} campus areas`
+            : "No matching campus areas.";
           resultsPrevious.disabled = resultsPage <= 1;
           resultsNext.disabled = resultsPage >= pageCount;
           resultsSortButtons.forEach((button) => {
@@ -3273,7 +3274,7 @@
               resultsSortDirection *= -1;
             } else {
               resultsSortKey = button.dataset.sort;
-              resultsSortDirection = ["sale_date", "sale_price", "days_on_market"].includes(resultsSortKey) ? -1 : 1;
+              resultsSortDirection = resultsSortKey === "university" ? 1 : -1;
             }
             resultsPage = 1;
             renderResultsTable(currentResults);
