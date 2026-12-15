@@ -327,7 +327,8 @@
     .filter-controls { min-width: 0; margin: 0; padding: 0; border: 0; }
     .filter-field { display: grid; gap: 0.35rem; }
     .filter-field.wide { grid-column: span 2; }
-    .filter-field label { color: #486581; font-weight: 600; }
+    .filter-field label,
+    .filter-label { color: #486581; font-weight: 600; }
     .filter-field select,
     .filter-field input {
       box-sizing: border-box;
@@ -339,6 +340,23 @@
       background: #fff;
       color: #172033;
       font: inherit;
+    }
+    .distance-range {
+      display: grid;
+      gap: 0.75rem;
+    }
+    .distance-range-control {
+      display: grid;
+      grid-template-columns: minmax(5rem, 0.4fr) minmax(0, 1fr) minmax(7rem, 9rem);
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .distance-range-control label { color: #486581; font-weight: 600; }
+    .distance-range-control input[type="range"] {
+      min-height: 2rem;
+      padding: 0;
+      accent-color: #1d70b8;
+      cursor: pointer;
     }
     .filter-field select:focus-visible,
     .filter-field input:focus-visible,
@@ -764,8 +782,23 @@
                 <label for="filter-max-price">Maximum price</label>
                 <input id="filter-max-price" type="number" min="0" step="1000" value="5000000">
               </div>
+              <div class="filter-field wide">
+                <span class="filter-label">Distance from campus (miles)</span>
+                <div class="distance-range">
+                  <div class="distance-range-control">
+                    <label for="filter-min-distance">Minimum</label>
+                    <input id="filter-min-distance-slider" type="range" step="any" aria-label="Minimum distance slider">
+                    <input id="filter-min-distance" type="number" step="any" aria-label="Minimum distance from campus in miles">
+                  </div>
+                  <div class="distance-range-control">
+                    <label for="filter-max-distance">Maximum</label>
+                    <input id="filter-max-distance-slider" type="range" step="any" aria-label="Maximum distance slider">
+                    <input id="filter-max-distance" type="number" step="any" aria-label="Maximum distance from campus in miles">
+                  </div>
+                </div>
+              </div>
             </div>
-            <p class="filter-note">The price range defaults to $10,000-$5,000,000, inclusive.</p>
+            <p class="filter-note">The price range defaults to $10,000-$5,000,000, inclusive. Distance defaults to the full range in the data.</p>
           </fieldset>
         </form>
         <div class="filter-summary">
@@ -2566,6 +2599,10 @@
         const bedroomsFilter = document.querySelector("#filter-beds");
         const minimumPriceFilter = document.querySelector("#filter-min-price");
         const maximumPriceFilter = document.querySelector("#filter-max-price");
+        const minimumDistanceSlider = document.querySelector("#filter-min-distance-slider");
+        const maximumDistanceSlider = document.querySelector("#filter-max-distance-slider");
+        const minimumDistanceFilter = document.querySelector("#filter-min-distance");
+        const maximumDistanceFilter = document.querySelector("#filter-max-distance");
         const filterMatchCount = document.querySelector("#filter-match-count");
         const filterError = document.querySelector("#filter-error");
         const resetFilters = document.querySelector("#filter-reset");
@@ -2578,6 +2615,53 @@
         const metricPricePerSqftDetail = document.querySelector("#metric-price-per-sqft-detail");
         const formatInteger = new Intl.NumberFormat("en-US");
         const formatOneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+        const distanceBounds = sales.reduce((bounds, sale) => {
+          const distance = Number(sale.miles_to_campus);
+          if (!Number.isFinite(distance)) return bounds;
+          bounds.minimum = Math.min(bounds.minimum, distance);
+          bounds.maximum = Math.max(bounds.maximum, distance);
+          return bounds;
+        }, { minimum: Infinity, maximum: -Infinity });
+        if (!Number.isFinite(distanceBounds.minimum) || !Number.isFinite(distanceBounds.maximum)) {
+          throw new Error("No valid campus distances found");
+        }
+        [minimumDistanceFilter, maximumDistanceFilter, minimumDistanceSlider, maximumDistanceSlider].forEach((control) => {
+          control.min = String(distanceBounds.minimum);
+          control.max = String(distanceBounds.maximum);
+        });
+        minimumDistanceFilter.defaultValue = String(distanceBounds.minimum);
+        maximumDistanceFilter.defaultValue = String(distanceBounds.maximum);
+        minimumDistanceSlider.defaultValue = String(distanceBounds.minimum);
+        maximumDistanceSlider.defaultValue = String(distanceBounds.maximum);
+        minimumDistanceSlider.value = minimumDistanceFilter.value;
+        maximumDistanceSlider.value = maximumDistanceFilter.value;
+        const syncDistanceRange = (changedControl) => {
+          const minimumText = minimumDistanceFilter.value.trim();
+          const maximumText = maximumDistanceFilter.value.trim();
+          const minimum = Number(minimumText);
+          const maximum = Number(maximumText);
+          if (!minimumText || !maximumText ||
+            !Number.isFinite(minimum) || !Number.isFinite(maximum) ||
+            minimum < distanceBounds.minimum || minimum > distanceBounds.maximum ||
+            maximum < distanceBounds.minimum || maximum > distanceBounds.maximum) {
+            return false;
+          }
+          if (minimum > maximum) {
+            if (changedControl === minimumDistanceFilter) {
+              maximumDistanceFilter.value = String(minimum);
+            } else {
+              minimumDistanceFilter.value = String(maximum);
+            }
+          }
+          minimumDistanceSlider.value = minimumDistanceFilter.value;
+          maximumDistanceSlider.value = maximumDistanceFilter.value;
+          minimumDistanceFilter.value = minimumDistanceSlider.value;
+          maximumDistanceFilter.value = maximumDistanceSlider.value;
+          minimumDistanceSlider.max = maximumDistanceFilter.value;
+          maximumDistanceSlider.min = minimumDistanceFilter.value;
+          return true;
+        };
+        syncDistanceRange(minimumDistanceFilter);
         const appendOptions = (select, values, labelForValue = (value) => value) => {
           values.forEach((value) => {
             const option = document.createElement("option");
@@ -2612,9 +2696,29 @@
           const maximumText = maximumPriceFilter.value.trim();
           const minimum = minimumText === "" ? -Infinity : Number(minimumText);
           const maximum = maximumText === "" ? Infinity : Number(maximumText);
+          const minimumDistanceText = minimumDistanceFilter.value.trim();
+          const maximumDistanceText = maximumDistanceFilter.value.trim();
+          const minimumDistance = Number(minimumDistanceText);
+          const maximumDistance = Number(maximumDistanceText);
           if (Number.isNaN(minimum) || Number.isNaN(maximum) || minimum > maximum) {
             filterError.textContent = "Enter a valid price range with a minimum no greater than the maximum.";
             filterMatchCount.textContent = "Adjust the price range to see matching sales.";
+            metricSales.textContent = "\u2014";
+            metricSalesDetail.textContent = "Matching sales";
+            metricPrice.textContent = "\u2014";
+            metricDays.textContent = "\u2014";
+            metricDaysDetail.textContent = "Only sales with both listing and contract dates";
+            metricPricePerSqft.textContent = "\u2014";
+            metricPricePerSqftDetail.textContent = "Only sales with positive living area";
+            return;
+          }
+          if (!minimumDistanceText || !maximumDistanceText ||
+            !Number.isFinite(minimumDistance) || !Number.isFinite(maximumDistance) ||
+            minimumDistance < distanceBounds.minimum || minimumDistance > distanceBounds.maximum ||
+            maximumDistance < distanceBounds.minimum || maximumDistance > distanceBounds.maximum ||
+            minimumDistance > maximumDistance) {
+            filterError.textContent = `Enter a valid distance range from ${distanceBounds.minimum} to ${distanceBounds.maximum} miles.`;
+            filterMatchCount.textContent = "Adjust the distance range to see matching sales.";
             metricSales.textContent = "\u2014";
             metricSalesDetail.textContent = "Matching sales";
             metricPrice.textContent = "\u2014";
@@ -2630,9 +2734,12 @@
           const selectedBedrooms = bedroomsFilter.value === "" ? null : Number(bedroomsFilter.value);
           const matchingSales = sales.filter((sale) => {
             const price = Number(sale.sale_price);
+            const distance = Number(sale.miles_to_campus);
             const saleDate = sale.sale_date.trim();
             return price >= minimum &&
               price <= maximum &&
+              distance >= minimumDistance &&
+              distance <= maximumDistance &&
               (campusFilter.value === "" || sale.university === campusFilter.value) &&
               (cityFilter.value === "" || cityKey(sale) === cityFilter.value) &&
               (selectedYear === null || (saleDate !== "" && Number(saleDate.slice(0, 4)) === selectedYear)) &&
@@ -2644,7 +2751,8 @@
             yearFilter.value !== "",
             bedroomsFilter.value !== "",
             minimumText !== "10000",
-            maximumText !== "5000000"
+            maximumText !== "5000000",
+            minimumDistance !== distanceBounds.minimum || maximumDistance !== distanceBounds.maximum
           ].filter(Boolean).length;
           filterMatchCount.textContent =
             `${formatInteger.format(matchingSales.length)} of ${formatInteger.format(sales.length)} sales match, with ${activeFilterCount} filter${activeFilterCount === 1 ? "" : "s"} on.`;
@@ -2696,9 +2804,26 @@
         [minimumPriceFilter, maximumPriceFilter].forEach((control) => {
           control.addEventListener("input", renderFilteredStats);
         });
+        [minimumDistanceFilter, maximumDistanceFilter].forEach((control) => {
+          control.addEventListener("input", () => {
+            syncDistanceRange(control);
+            renderFilteredStats();
+          });
+        });
+        minimumDistanceSlider.addEventListener("input", () => {
+          minimumDistanceFilter.value = minimumDistanceSlider.value;
+          syncDistanceRange(minimumDistanceFilter);
+          renderFilteredStats();
+        });
+        maximumDistanceSlider.addEventListener("input", () => {
+          maximumDistanceFilter.value = maximumDistanceSlider.value;
+          syncDistanceRange(maximumDistanceFilter);
+          renderFilteredStats();
+        });
         filterForm.addEventListener("submit", (event) => event.preventDefault());
         resetFilters.addEventListener("click", () => {
           filterForm.reset();
+          syncDistanceRange(minimumDistanceFilter);
           renderFilteredStats();
         });
         filterControls.disabled = false;
